@@ -263,7 +263,7 @@ const juzOf=(num,a)=>{let j=0;JUZ.forEach(([n,x],i)=>{if(num>n||(num===n&&a>=x))
 const juzPage=p=>p<22?1:Math.min(30,Math.floor((p-2)/20)+1);
 const juzTotal=Array(30).fill(0);S.forEach(x=>{for(let a=1;a<=x[3];a++)juzTotal[juzOf(x[2],a)-1]++});
 const HARI=["Ahad","Isnin","Selasa","Rabu","Khamis","Jumaat","Sabtu"],BLN=["Januari","Februari","Mac","April","Mei","Jun","Julai","Ogos","September","Oktober","November","Disember"];
-const LBL={lancar:"A · Bagus",kurang:"B · Masih boleh diperbaiki",banyak:"C · Perlu banyak latihan",ulang:"U · Ulang"},KEY="aqia-hafazan-v1";
+const LBL={lancar:"A · Bagus",kurang:"B · Masih boleh diperbaiki",banyak:"C · Perlu banyak latihan",ulang:"U · Ulang"},KEY="tpl-hafazan-v1";
 let data={students:[]},storeOk=true,view={page:"intro",tab:"hari",auth:null},tap=0,toast="";
 try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&Array.isArray(x.students))data=x}catch(e){storeOk=false}
 const slug=n=>String(n).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"");
@@ -271,7 +271,7 @@ const GUIDE={
 ibu:{t:"Ibu bapa",s:[["Masuk bilik anak","Pada skrin log masuk, taip nama pengguna dan PIN 4 angka yang diberi guru, kemudian tekan Masuk. Biarkan 'Ingat saya' dipilih supaya tak perlu taip lagi."],["Lihat rekod guru","Tab Hari ini dan Rekod menunjukkan apa yang guru catat. Rekod guru bertanda 🔒 dan tidak boleh diubah atau dipadam."],["Buat latihan di rumah","Tekan Hari ini, tandakan hafazan atau mengaji yang anak sudah buat di rumah, kemudian simpan."],["Hantar kepada guru","Tekan butang hantar latihan rumah. Salin kod atau hantar melalui WhatsApp kepada guru."],["Laporan dan jadual kelas","Tab Rekod ada laporan PDF rasmi akademi. Tab Jadual menunjukkan hari kelas dan peringatan."]]},
 guru:{t:"Guru",s:[["Daftar atau log masuk","Guru pertama mendaftar dan menjadi admin. Guru lain: minta admin hantar kod akaun guru, tampal pada skrin log masuk di bahagian Masukkan kod bilik atau kod akaun guru, tekan Masukkan, kemudian log masuk dengan nama pengguna dan kata laluan yang diberi."],["Tanda kehadiran","Di halaman utama, bahagian Kehadiran saya: tekan Hadir, Cuti atau Tidak. Hhujung bulan tekan Kehadiran masuk sendiri kepada admin jika admin sudah aktifkan Kehadiran automatik (perlu internet). Jika belum, tekan Hantar kehadiran kepada admin melalui WhatsApp."],["Tambah pelajar","Tekan Tambah pelajar baru, isi nama dan PIN ibu bapa. Nama pengguna ibu bapa dijana sendiri. Beri nama pengguna dan PIN itu kepada ibu bapa."],["Catat setiap hari","Buka bilik pelajar, pilih surah atau muka surat dan keputusan, kemudian simpan. Nama anda tercatat pada rekod. Tab Mengaji untuk bacaan Iqra' dan Quran."],["Jadual dan peringatan kelas","Isi hari dan masa kelas di tab Jadual. Peringatan kelas boleh dihantar kepada ibu bapa melalui WhatsApp."],["Laporan bulanan","Tekan laporan untuk hantar ringkasan melalui WhatsApp, atau simpan PDF rasmi akademi untuk diberi kepada ibu bapa."],["Simpan dan pindah data","Data disimpan dalam telefon ini. Tekan Salin kod simpanan untuk salin data, dan Pulih untuk masukkan semula atau gabungkan."]]},
 admin:{t:"Admin",s:[["Urus akademi","Di halaman utama tekan Urus akademi. Ada tiga tab: Guru, Kehadiran dan Kewangan."],["Maklumat guru","Tab Guru: isi no WhatsApp, IC, alamat dan bayaran gaji setiap guru. Gaji boleh tetap sebulan atau ikut hari hadir."],["Kehadiran guru","Guru tanda kehadiran sendiri dan hantar melalui WhatsApp. Tab Kehadiran: tampal mesej itu pada Terima kehadiran daripada guru, semak tanda ditanda guru, dan betulkan kalau perlu."],["Akaun guru","Tab Guru: tekan Salin kod akaun guru dan hantar kepada guru supaya mereka boleh log masuk di telefon sendiri."],["Yuran dan pendapatan","Tab Kewangan: isi yuran setiap pelajar dan tandakan sudah bayar. Pendapatan akademi sebulan dikira sendiri, dan gaji guru dikira daripada kehadiran."],["Asingkan pelajar","Setiap guru hanya nampak pelajar sendiri. Admin nampak semua dan nama guru bagi setiap pelajar."],["Pindahkan pelajar","Dalam bilik pelajar, tab Jadual, bahagian Akses ibu bapa, pilih guru lain dan tekan Pindahkan pelajar."],["Kumpul data guru","Setiap telefon menyimpan data sendiri. Minta guru hantar kod simpanan, kemudian tekan Pulih di telefon admin."]]}};
-function firstGuide(){try{if(localStorage.getItem("aqia-guide"))return false;localStorage.setItem("aqia-guide","1")}catch(e){return false}return true}
+function firstGuide(){try{if(localStorage.getItem("tpl-guide"))return false;localStorage.setItem("tpl-guide","1")}catch(e){return false}return true}
 const users=()=>data.users||(data.users=[]);
 const meU=()=>users().find(u=>u.user===view.user);
 const isAdmin=()=>view.auth==="guru"&&!!(meU()&&meU().role==="admin");
@@ -284,7 +284,7 @@ function uniqueUser(name,self){let b=slug(name)||"pelajar",u=b,i=1;while(taken(u
 data.users=Array.isArray(data.users)?data.users:[];
 if(data.acc&&!data.users.length)data.users.push({user:data.acc.user,hash:data.acc.hash,name:data.teacher||"Admin",role:"admin"});
 data.students.forEach(s=>{if(!s.user)s.user=uniqueUser(s.name,s);if(!s.owner&&data.users.length)s.owner=data.users[0].user});
-const SESS="aqia-session";
+const SESS="tpl-session";
 async function hashPw(u,p){const t=u+"|aqia|"+p;try{const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}catch(e){return"x"+btoa(unescape(encodeURIComponent(t)))}}
 function remember(v){try{if(v)localStorage.setItem(SESS,JSON.stringify(v));else localStorage.removeItem(SESS)}catch(e){}}
 function logout(){try{syOut()}catch(e){}remember(null);pdfOut=null;view={page:"login",tab:"hari",auth:null};render();window.scrollTo(0,0)}
@@ -405,7 +405,7 @@ function klsAllCard(){
  <label>Sebab atau catatan<input id="ka-note" maxlength="200" placeholder="Contoh: cuti umum"></label><label>Tarikh kelas ganti (jika ganti)<input type="date" id="ka-g"></label><label>Jam kelas ganti<input type="time" id="ka-gt"></label>
  <button class="gold" data-act="klsAll">Hantar kepada semua ibu bapa</button></details></section>`;
 }
-const klsSeenKey=st=>"aqia-kseen-"+st.id;
+const klsSeenKey=st=>"tpl-kseen-"+st.id;
 function klsNew(st){let seen=0;try{seen=+localStorage.getItem(klsSeenKey(st))||0}catch(e){}return Object.values(st.kls||{}).filter(r=>(r.at||0)>seen).length}
 function klsParent(st){
  const kl=st.kls||{},t=today(),ym=view.km||t.slice(0,7),up=Object.keys(kl).filter(k=>k>=t&&(kl[k].s==="X"||kl[k].s==="G")).sort(),mk=Object.keys(kl).filter(k=>k.slice(0,7)===ym).sort(),c={H:0,T:0,C:0};
@@ -577,7 +577,7 @@ async function bkRestore(code,pp){
  catch(e){toast=e==="pw"?"Kata laluan pemulihan salah.":e==="none"?"Tiada salinan data dijumpai untuk kod ini.":e==="net"?"Tak dapat capai Firebase. Semak internet atau Rules.":"Kod pemulihan tidak sah. Salin semula keseluruhan kod.";render()}}
 /* ===== AKAUN AWAN v2: Firebase Auth + data dikongsi antara peranti ===== */
 const FB={key:"",db:"",idt:"https://identitytoolkit.googleapis.com/v1/",stk:"https://securetoken.googleapis.com/v1/token"};
-const FBS="aqia-fbs";
+const FBS="tpl-fbs";
 let SY={sid:null,owner:null,on:false,uid:null,user:null,role:null,tok:null,exp:0,ref:null,snap:{},ts:{},busy:false,last:0,err:"",pend:false,t:null,applying:false};
 const fbEm=(u,v)=>u+(v>1?"-"+v:"")+"@aqia.my",fbPw=p=>"aqia#"+p;
 const stab=o=>o===null||typeof o!=="object"?JSON.stringify(o):Array.isArray(o)?"["+o.map(stab).join(",")+"]":"{"+Object.keys(o).sort().map(k=>JSON.stringify(k)+":"+stab(o[k])).join(",")+"}";
@@ -826,9 +826,9 @@ const cleanBukti=o=>{const r={};if(o&&typeof o==="object")Object.keys(o).forEach
 const BKC={},bxKey=(s,m)=>s.id+"|"+m;
 const bkCut=()=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-2);return iso(d).slice(0,7)};
 const bkRaw=async(owner,sid,m)=>{const r=await fbDb("GET","bkt/"+owner+"/"+sid+"/"+m);return r&&okImg(r.img)?r.img:null};
-async function bktClean(){if(SY.role!=="admin")return;let last="";try{last=localStorage.getItem("aqia-bktc")||""}catch(e){}const t=today();if(last===t)return;const cut=bkCut();
+async function bktClean(){if(SY.role!=="admin")return;let last="";try{last=localStorage.getItem("tpl-bktc")||""}catch(e){}const t=today();if(last===t)return;const cut=bkCut();
  for(const s of data.students){if(!s.owner)continue;for(const m of Object.keys(s.bukti||{})){if(m<cut){try{await fbDb("DELETE","bkt/"+s.owner+"/"+s.id+"/"+m)}catch(e){return}}}}
- try{localStorage.setItem("aqia-bktc",t)}catch(e){}}
+ try{localStorage.setItem("tpl-bktc",t)}catch(e){}}
 const bkNew=()=>isAdmin()?data.students.reduce((n,s)=>n+Object.keys(s.bukti||{}).filter(k=>!(s.bkOk||{})[k]).length,0):0;
 const kwLabel=()=>"Kewangan"+(bkNew()?" ("+bkNew()+")":"");
 function buktiBox(st,ym){
@@ -1089,9 +1089,9 @@ function alignWords(exp,cands,final){let best=null;cands.forEach(sp=>{let r=alig
 const G={o:null,s:0,a:1,words:[],plain:[],st:[],ptr:0,listen:false,base:[],cur:[],hide:false,rec:null,msg:"",res:null,cache:{},legend:false,total:0};
 const SRX=()=>window.SpeechRecognition||window.webkitSpeechRecognition;
 async function loadSurah(idx){const no=S[idx][2];if(G.cache[no])return G.cache[no];
- try{const c=localStorage.getItem("aqia-q-"+no);if(c){G.cache[no]=JSON.parse(c);return G.cache[no]}}catch(e){}
+ try{const c=localStorage.getItem("tpl-q-"+no);if(c){G.cache[no]=JSON.parse(c);return G.cache[no]}}catch(e){}
  const r=await fetch("https://api.alquran.cloud/v1/surah/"+no+"/quran-tajweed");if(!r.ok)throw 0;const j=await r.json();
- const ay=(j.data.ayahs||[]).map(x=>String(x.text));if(!ay.length)throw 0;G.cache[no]=ay;try{const t=JSON.stringify(ay);if(t.length<700000)localStorage.setItem("aqia-q-"+no,t)}catch(e){}return ay}
+ const ay=(j.data.ayahs||[]).map(x=>String(x.text));if(!ay.length)throw 0;G.cache[no]=ay;try{const t=JSON.stringify(ay);if(t.length<700000)localStorage.setItem("tpl-q-"+no,t)}catch(e){}return ay}
 function ayWords(idx,a){const ay=G.cache[S[idx][2]];let w=tjParse(ay[a-1]);const no=S[idx][2];
  if(a===1&&no!==1&&no!==9&&w.length>4&&arNorm(w[0].map(x=>x.t).join(""))==="بسم"&&arNorm(w[1].map(x=>x.t).join(""))==="الله")w=w.slice(4);return w}
 const qUrl=(idx,a)=>"https://everyayah.com/data/Alafasy_128kbps/"+String(S[idx][2]).padStart(3,"0")+String(a).padStart(3,"0")+".mp3";
@@ -1676,7 +1676,7 @@ document.getElementById("app").addEventListener("click",e=>{
  if(d.paid){if(!isAdmin())return;const s1=data.students.find(x=>x.id===d.paid),m=view.ym||today().slice(0,7);if(!s1)return;s1.paid=s1.paid||{};if(s1.paid[m])delete s1.paid[m];else s1.paid[m]=today();save();return render()}
  if(d.go){const s0=data.students.find(x=>x.id===d.go);if(view.auth!=="guru"||!s0||!mine(s0))return;view.id=d.go;return go({page:"room",role:null})}
  if(d.renu){if(!isAdmin())return;const old=d.renu,u=users().find(x=>x.user===old),nu=slug(val("rn-"+old)),p=val("rp-"+old);if(!u)return;if(!nu||p.length<4){b.textContent="Isi nama pengguna baru dan kata laluan (4+)";return}if(nu!==old&&taken(nu)){b.textContent="Nama pengguna ini sudah dipakai";return}
-  hashPw(nu,p).then(h=>{u.user=nu;u.hash=h;data.students.forEach(x=>{if(x.owner===old)x.owner=nu});Object.keys(att()).forEach(dk=>{const r=att()[dk];if(r[old]!==undefined){r[nu]=r[old];delete r[old]}});if(view.user===old){view.user=nu;try{const q=JSON.parse(localStorage.getItem("aqia-session")||"null");if(q&&q.u===old)remember({a:"guru",u:nu})}catch(e){}}save();toast="Nama pengguna ditukar.";render()});return}
+  hashPw(nu,p).then(h=>{u.user=nu;u.hash=h;data.students.forEach(x=>{if(x.owner===old)x.owner=nu});Object.keys(att()).forEach(dk=>{const r=att()[dk];if(r[old]!==undefined){r[nu]=r[old];delete r[old]}});if(view.user===old){view.user=nu;try{const q=JSON.parse(localStorage.getItem("tpl-session")||"null");if(q&&q.u===old)remember({a:"guru",u:nu})}catch(e){}}save();toast="Nama pengguna ditukar.";render()});return}
  if(d.resetu){if(!isAdmin())return;const p=document.getElementById("np-"+d.resetu).value;if(p.length<4){b.textContent="Kata laluan sekurang-kurangnya 4";return}hashPw(d.resetu,p).then(h=>{const u=users().find(x=>x.user===d.resetu);if(u){u.hash=h;save();toast="Kata laluan dikemas kini."}render()});return}
  if(d.delu){const u=users().find(x=>x.user===d.delu);if(!isAdmin()||!u||u.role==="admin")return;if(view.sureU!==d.delu){view.sureU=d.delu;return render()}data.students.forEach(x=>{if(x.owner===d.delu)x.owner=view.user});if(SY.on&&u.fuid){try{fbDb("DELETE","prof/"+u.fuid).catch(()=>{})}catch(e){}}data.users=users().filter(x=>x!==u);save();view.sureU=null;toast="Akaun guru dipadam. Pelajarnya dipindahkan kepada anda.";return render()}
  if(d.span){view.span=+d.span;return keepForm()}
@@ -1785,7 +1785,7 @@ document.getElementById("app").addEventListener("input",e=>{const uf=e.target.da
 document.getElementById("app").addEventListener("input",e=>{if(!e.target.dataset.em)return;const st=me();if(!st||view.role==="parent")return;st.emel=e.target.value.trim();save();const a=document.getElementById("send-em");if(a){a.href=mailTo(st,"Laporan hafazan "+st.name+" - akademi",report(st,view.span||1)+SIGN);a.hidden=!okEm(st.emel)}});
 document.getElementById("app").addEventListener("change",e=>{if(e.target.id==="juz"&&e.target.value!==""){const[n,a]=JUZ[+e.target.value];document.getElementById("start").value=IDX[n];document.getElementById("ayah").value=a;return}if(e.target.dataset.uf&&/\|jenis$/.test(e.target.dataset.uf)&&isAdmin()){render();return}if(e.target.dataset.sl&&isAdmin()){const s1=data.students.find(x=>x.id===e.target.dataset.sl);if(s1){s1[e.target.dataset.sk]=e.target.value;save();render()}return}if(e.target.id==="gred"){const n=document.getElementById("note"),g=GRED.find(x=>x[0]===e.target.value);if(n&&(!n.value||GRED.some(x=>x[1]===n.value)))n.value=g?g[1]:"";return}if(e.target.id==="photo"){addPhotos([...e.target.files]);e.target.value="";return}if(e.target.id==="bukti"){addBukti(e.target.files[0]);e.target.value="";return}if(e.target.id==="adate"&&e.target.value&&isAdmin()){view.adate=e.target.value;render();return}if(e.target.id==="ndate"&&e.target.value&&e.target.value<=today()){view.date=e.target.value;view.result=null;render()}});
 /* ===== BAHASA / LANGUAGE ===== */
-let LANG="ms";try{LANG=localStorage.getItem("aqia-lang")==="en"?"en":"ms"}catch(e){}
+let LANG="ms";try{LANG=localStorage.getItem("tpl-lang")==="en"?"en":"ms"}catch(e){}
 const EN={
 "Sedikit setiap hari, lama-lama jadi banyak":"A little every day adds up to a lot",
 "Masuk ke apps":"Enter the app","Cara guna apps":"How to use the app","Ibu bapa":"Parents","Guru":"Teacher","Admin":"Admin",
@@ -1956,7 +1956,7 @@ function trTree(root){if(LANG!=="en"||!root)return;if(root.nodeType===3){trNode(
  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),a=[];let n;while(n=w.nextNode())a.push(n);a.forEach(trNode);
  [root,...root.querySelectorAll("[placeholder],[aria-label],[title]")].forEach(el=>["placeholder","aria-label","title"].forEach(k=>{const v=el.getAttribute&&el.getAttribute(k);if(v){const r=trs(v);if(r!==v)el.setAttribute(k,r)}}))}
 const LOBS=new MutationObserver(ms=>{if(LANG!=="en")return;LOBS.disconnect();try{ms.forEach(m=>{if(m.type==="characterData")trNode(m.target);else m.addedNodes.forEach(trTree)})}catch(e){}LOBS.observe(document.body,{childList:true,subtree:true,characterData:true})});
-(function(){let dp=null,b=null;const K="aqia-pwa-x";
+(function(){let dp=null,b=null;const K="tpl-pwa-x";
 function st(){try{return matchMedia("(display-mode: standalone)").matches||navigator.standalone===true}catch(e){return false}}
 function gone(){try{return localStorage.getItem(K)==="1"}catch(e){return false}}
 function hide(keep){if(b){b.remove();b=null}if(!keep){try{localStorage.setItem(K,"1")}catch(e){}}}
@@ -1974,7 +1974,7 @@ setTimeout(show,4000)})();
 function langPill(){let p=document.getElementById("langb");if(!p){p=document.createElement("div");p.id="langb";p.innerHTML='<button data-lang="ms">BM</button><button data-lang="en">EN</button>';document.body.appendChild(p);
   p.addEventListener("click",e=>{const b=e.target.closest("button");if(b)setLang(b.dataset.lang)})}
  p.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.lang===LANG)));p.title=LANG==="en"?"Language":"Bahasa / Language"}
-function setLang(l){if(l===LANG)return;LANG=l;try{localStorage.setItem("aqia-lang",l)}catch(e){}document.documentElement.lang=l==="en"?"en":"ms";langPill();
+function setLang(l){if(l===LANG)return;LANG=l;try{localStorage.setItem("tpl-lang",l)}catch(e){}document.documentElement.lang=l==="en"?"en":"ms";langPill();
  if(!l||l==="ms")LOBS.disconnect();else LOBS.observe(document.body,{childList:true,subtree:true,characterData:true});
  render();if(document.getElementById("tajov"))tView();if(document.getElementById("gameov"))gView();if(LANG==="en")trTree(document.body)}
 function langInit(){document.documentElement.lang=LANG==="en"?"en":"ms";langPill();if(LANG==="en"){trTree(document.body);LOBS.observe(document.body,{childList:true,subtree:true,characterData:true})}}
