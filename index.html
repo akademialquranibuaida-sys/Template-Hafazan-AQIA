@@ -550,16 +550,22 @@ function uniqueUser(name,self){let b=slug(name)||"pelajar",u=b,i=1;while(taken(u
 data.users=Array.isArray(data.users)?data.users:[];
 if(data.acc&&!data.users.length)data.users.push({user:data.acc.user,hash:data.acc.hash,name:data.teacher||"Admin",role:"admin"});
 data.students.forEach(s=>{if(!s.user)s.user=uniqueUser(s.name,s);if(!s.owner&&data.users.length)s.owner=data.users[0].user});
+/* LITE=true: hanya tab Hafazan dan Mengaji. Tukar kepada false untuk pulihkan Jadual, Rekod, Yuran, Kehadiran, Kewangan, Guru dan Notis. */
+const LITE=true;
+/* OPEN=true: tiada log masuk. App terus terbuka sebagai admin. Tukar kepada false untuk pulihkan log masuk. */
+const OPEN=true;
 const SESS="tpl-session";
 async function hashPw(u,p){const t=u+"|aqia|"+p;try{const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}catch(e){return"x"+btoa(unescape(encodeURIComponent(t)))}}
 function remember(v){try{if(v)localStorage.setItem(SESS,JSON.stringify(v));else localStorage.removeItem(SESS)}catch(e){}}
-function logout(){try{syOut()}catch(e){}remember(null);pdfOut=null;view={page:"login",tab:"hari",auth:null};render();window.scrollTo(0,0)}
+function logout(){if(OPEN){view={page:"home",tab:"hari",auth:"guru",user:view.user||(users()[0]||{}).user};render();window.scrollTo(0,0);return}try{syOut()}catch(e){}remember(null);pdfOut=null;view={page:"login",tab:"hari",auth:null};render();window.scrollTo(0,0)}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(data));storeOk=true}catch(e){storeOk=false}try{bkSched()}catch(e){}try{sySched()}catch(e){}}
 const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 const parse=s=>new Date(s+"T12:00:00"),today=()=>iso(new Date());
 const nice=s=>{const d=parse(s);return HARI[d.getDay()]+", "+d.getDate()+" "+BLN[d.getMonth()]};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 try{const q=JSON.parse(localStorage.getItem(SESS));if(q&&q.a==="guru"&&q.u&&data.users.some(x=>x.user===q.u))view={page:"home",tab:"hari",auth:"guru",user:q.u};else if(q&&q.a==="parent"&&data.students.some(x=>x.id===q.id&&x.ppin))view={page:"room",tab:"rekod",auth:"parent",id:q.id,role:"parent"}}catch(e){}
+if(OPEN){try{let u=users().find(x=>x.role==="admin")||users()[0];if(!u){u={user:"guru",hash:"-",name:"Guru",role:"admin"};users().push(u);data.teacher=data.teacher||"Guru";data.students.forEach(x=>{if(!x.owner)x.owner="guru"})}
+ if(!pdpaOk(u))u.pdpa={v:PDPA_V,at:new Date().toISOString()};save();view={page:"home",tab:"hari",auth:"guru",user:u.user}}catch(e){}}
 const me=()=>data.students.find(x=>x.id===view.id);
 /* kedudukan seterusnya dikira daripada rekod: "Perlu ulang" kekal pada ayat sama */
 function posBefore(st,date){let p={...st.pos};Object.keys(st.records).sort().forEach(k=>{const r=st.records[k];if(k>=date||r.type!=="baru"||r.at<st.posAt)return;p=r.result==="ulang"?{s:r.s,a:r.from}:after(r,st)});return p}
@@ -670,6 +676,7 @@ function klsCard(st){
  ${ks.length?`<h3>Terkini</h3>${ks.map(k=>`<div class="row" style="align-items:center;flex-wrap:nowrap"><div style="flex:1;min-width:0">${ksLine(k,kl[k])}</div><button class="alt" data-kdel="${k}" style="flex:0 0 auto;padding:4px 10px">Padam</button></div>`).join("")}`:""}</section>`;
 }
 function klsAllCard(){
+ if(LITE)return"";
  const n=data.students.filter(s=>isAdmin()||s.owner===view.user).length;if(!n)return"";
  return `<section class="card"><details><summary>Batal atau ganti kelas (semua pelajar saya)</summary><span class="muted">Untuk ${n} pelajar. Ibu bapa nampak notis ini dalam akaun mereka.</span>
  <label>Tarikh kelas<input type="date" id="ka-date" value="${today()}"></label><label>Keadaan<select id="ka-st"><option value="X">Kelas dibatalkan</option><option value="G">Kelas ganti</option></select></label>
@@ -687,8 +694,8 @@ function klsParent(st){
 }
 function kelasBlock(st,key,title){
  const par=view.role==="parent",N=key==="clsN",ps=N?{...st,cls:st.clsN,name:st.name+" (Mengaji)"}:st,c=ps.cls||{days:[],time:"",place:""},x=N?"N":"";
- return `<section class="card"><h2>${title}</h2>${hasCls(ps)?`<p>${esc(clsText(ps))}</p><a class="btn gold" target="_blank" rel="noopener" href="${esc(calLink(ps))}">🔔 Pasang peringatan di kalendar</a>${par?"":`<a class="btn alt" target="_blank" rel="noopener" href="${esc(remindLink(ps))}">Hantar peringatan WhatsApp kepada ibu bapa</a>${okEm(st.emel)?`<a class="btn alt" href="${esc(mailKelas(ps))}">Hantar peringatan melalui emel</a>`:`<span class="muted">Isi emel ibu bapa di bahagian Hantar untuk guna emel.</span>`}`}<span class="muted">Untuk bunyi peringatan, tekan butang kalendar dan simpan dalam Google Calendar.</span>`:`<p>Jadual kelas belum diisi.</p>`}
- ${par?"":`<details><summary>Isi / ubah jadual kelas</summary><div class="days">${HARI.map((h,i)=>`<label><input type="checkbox" data-day${x}="${i}"${c.days.includes(i)?" checked":""}>${h}</label>`).join("")}</div><label>Masa<input type="time" id="ctime${x}" value="${esc(c.time)}"></label><label>Tempat / pautan (tak wajib)<input id="cplace${x}" maxlength="80" value="${esc(c.place)}"></label><button class="gold" data-act="saveCls${x}">Simpan jadual kelas</button></details>`}</section>`;
+ return `<section class="card"><h2>${title}</h2>${hasCls(ps)?`<p style="overflow-wrap:anywhere">${esc(clsText(ps))}</p>${/^https:\/\/[^\s"<>]+$/.test((c.place||"").trim())?`<a class="btn gold" target="_blank" rel="noopener" href="${esc(c.place.trim())}">🎥 Sertai kelas dalam talian</a>`:""}<a class="btn gold" target="_blank" rel="noopener" href="${esc(calLink(ps))}">🔔 Pasang peringatan di kalendar</a>${par?"":`<a class="btn alt" target="_blank" rel="noopener" href="${esc(remindLink(ps))}">Hantar peringatan WhatsApp kepada ibu bapa</a>${okEm(st.emel)?`<a class="btn alt" href="${esc(mailKelas(ps))}">Hantar peringatan melalui emel</a>`:`<span class="muted">Isi emel ibu bapa di bahagian Hantar untuk guna emel.</span>`}`}<span class="muted">Untuk bunyi peringatan, tekan butang kalendar dan simpan dalam Google Calendar.</span>`:`<p>Jadual kelas belum diisi.</p>`}
+ ${par?"":`<details><summary>Isi / ubah jadual kelas</summary><div class="days">${HARI.map((h,i)=>`<label><input type="checkbox" data-day${x}="${i}"${c.days.includes(i)?" checked":""}>${h}</label>`).join("")}</div><label>Masa<input type="time" id="ctime${x}" value="${esc(c.time)}"></label><label>Tempat atau pautan Google Meet (tak wajib)<input id="cplace${x}" maxlength="200" placeholder="https://meet.google.com/..." value="${esc(c.place)}"></label><button class="gold" data-act="saveCls${x}">Simpan jadual kelas</button></details>`}</section>`;
 }
 function kelas(st){return st.prog==="kedua"?kelasBlock(st,"cls","Jadual kelas hafazan")+kelasBlock(st,"clsN","Jadual kelas mengaji"):kelasBlock(st,"cls","Jadual kelas")}
 function mengaji(st){
@@ -961,7 +968,7 @@ function fbCard(){
  h+=`<span class="muted ${SY.err?"nok":"okt"}">${SY.err?esc(fbMsg(SY.err)):"Aktif ✓ Disegerak "+at}</span><button class="alt" data-act="fbNow">Muat semula sekarang</button>`;
  users().filter(u=>u.role!=="admin").forEach(u=>{h+=`<div class="muted" style="margin-top:10px"><b>${esc(u.name)}</b> · ${u.fuid?"akaun awan ✓":"belum ada akaun awan"}</div><label>Kata laluan ${u.fuid?"baharu":"guru"}<input id="fbt-${esc(u.user)}" type="password" maxlength="40" autocomplete="new-password"></label><button class="gold" data-fbt="${esc(u.user)}">${u.fuid?"Tetapkan semula":"Aktifkan akaun awan"}</button>`});
  return h+`</section>`}
-function fbHomeLine(){if(!SY.on||isAdmin())return"";const at=SY.last?new Date(SY.last).toLocaleTimeString("ms-MY",{hour:"2-digit",minute:"2-digit"}):"belum";return`<span class="muted ${SY.err?"nok":"okt"}">${SY.err?esc(fbMsg(SY.err)):"Data awan ✓ Disegerak "+at}</span> <button class="alt" data-act="fbNow" style="padding:4px 10px;flex:0 0 auto">Muat semula</button>`}
+function fbHomeLine(){if(LITE)return"";if(!SY.on||isAdmin())return"";const at=SY.last?new Date(SY.last).toLocaleTimeString("ms-MY",{hour:"2-digit",minute:"2-digit"}):"belum";return`<span class="muted ${SY.err?"nok":"okt"}">${SY.err?esc(fbMsg(SY.err)):"Data awan ✓ Disegerak "+at}</span> <button class="alt" data-act="fbNow" style="padding:4px 10px;flex:0 0 auto">Muat semula</button>`}
 try{const f=JSON.parse(localStorage.getItem(FBS));if(f&&f.r&&view.auth==="guru"&&view.user===f.user&&users().some(x=>x.user===f.user)){SY.on=true;SY.ref=f.r;SY.uid=f.u;SY.user=f.user;SY.role=f.role;SY.snap=f.sn||{};SY.ts=f.ts||{};setTimeout(()=>syRun(false),800)}else if(f&&f.r&&f.role==="parent"&&view.auth==="parent"&&view.id===f.sid&&data.students.some(x=>x.id===f.sid)){SY.on=true;SY.ref=f.r;SY.uid=f.u;SY.user=f.user;SY.role="parent";SY.sid=f.sid;SY.owner=f.ow;SY.snap=f.sn||{};SY.ts={};setTimeout(()=>syRun(false),800)}else if(f)localStorage.removeItem(FBS)}catch(e){}
 function bkCard(){
  const on=bkOk(),at=on&&data.cloud.bkAt?new Date(data.cloud.bkAt).toLocaleString("ms-MY",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"belum";
@@ -1064,6 +1071,7 @@ function attMsg(u){
  return `Salam. Kehadiran ${u.name} bulan ${ymName(ym)}: hadir ${c.H} hari, cuti ${c.C} hari, tidak hadir ${c.T} hari.\n\nKod untuk admin (jangan ubah):\n${code}`;
 }
 function myAtt(){
+ if(LITE)return "";
  const u=meU();if(!u)return "";
  const d=today(),r=(att()[d]||{})[u.user],t=((data.attT||{})[d]||{})[u.user],ym=d.slice(0,7),c=attCount(u.user,ym),st=r==="H"?"Hadir"+(t?" · "+t:""):r==="C"?"Cuti":r==="T"?"Tidak hadir":"Belum ditanda";
  const last=Object.keys(att()).filter(k=>att()[k][u.user]).sort().reverse().slice(0,5).map(k=>`<div class="day"><span>${nice(k)}</span><span>${({H:"Hadir",C:"Cuti",T:"Tidak hadir"})[att()[k][u.user]]}${((data.attT||{})[k]||{})[u.user]?" · "+data.attT[k][u.user]:""}</span></div>`).join("");
@@ -1195,7 +1203,7 @@ async function savePdf(){
 function pdfCard(st){
  const out=pdfOut&&pdfOut.id===st.id?pdfOut:null;
  return `<section class="card" id="pdfcard"><h3>Laporan rasmi PDF</h3><div class="row">${[["day",view.date&&view.date!==today()?"Tarikh dipilih":"Hari ini"],["week","7 hari"]].map(([k,t])=>`<button data-pdf="${k}">${t}</button>`).join("")}</div><div class="row">${[["month","Bulan ini"],["last","Bulan lepas"]].map(([k,t])=>`<button data-pdf="${k}">${t}</button>`).join("")}</div>
- ${out?`<button class="gold" data-act="savePdf">⬇ Muat turun PDF</button><div class="msg" id="pdfnote" role="status">PDF sudah siap.</div>${out.urls.map((u,i)=>`<img src="${u}" alt="Muka ${i+1} laporan" style="width:100%;border:1px solid var(--line)">`).join("")}`:`<span class="muted">Tekan tempoh untuk sediakan PDF berlogo AQIA.</span>`}</section>`;
+ ${out?`<button class="gold" data-act="savePdf">⬇ Muat turun PDF</button><div class="msg" id="pdfnote" role="status">PDF sudah siap.</div>${out.urls.map((u,i)=>`<img src="${u}" alt="Muka ${i+1} laporan" style="width:100%;border:1px solid var(--line)">`).join("")}`:`<span class="muted">Tekan tempoh untuk sediakan PDF berlogo.</span>`}</section>`;
 }
 /* ---------- Latihan bacaan AQIA, susunan sendiri ---------- */
 const HURUF={"أ":"a","ب":"ba","ت":"ta","ث":"tsa","ج":"ja","ح":"ḥa","خ":"kha","د":"da","ذ":"dza","ر":"ra","ز":"za","س":"sa","ش":"sya","ص":"sha","ض":"dha","ط":"tha","ظ":"zha","ع":"‘a","غ":"gha","ف":"fa","ق":"qa","ك":"ka","ل":"la","م":"ma","ن":"na","و":"wa","ه":"ha","ي":"ya"};
@@ -1319,8 +1327,9 @@ function latihan(){
 const latihanCard=()=>`<section class="card"><h3>Latihan bacaan AQIA</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="gold" data-tahap="1">Tahap 1</button><button class="gold" data-tahap="2">Tahap 2</button><button class="gold" data-tahap="3">Tahap 3</button><button class="gold" data-tahap="4">Tahap 4</button><button class="gold" data-tahap="5">Tahap 5</button><button class="gold" data-tahap="6">Tahap 6</button></div><button data-act="mad">Hukum Mad</button></section>`;
 const IC={notis:'<path d="M6 16v-5a6 6 0 0112 0v5l2 2H4zM10 21h4"/>',home:'<path d="M3 11l9-8 9 8M5 10v10h14V10"/>',hadir:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18M9 16l2 2 4-4"/>',wang:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/>',guru:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 5.5a3 3 0 010 5.5M18.5 14.5c1.8.7 3 2.5 3 5.5"/>',out:'<path d="M9 4H5v16h4M15 8l4 4-4 4M19 12H9"/>'};
 function bnav(){
+ if(OPEN&&LITE)return "";
  if(view.auth!=="guru"||!["home","admin","notis"].includes(view.page))return "";
- const adm=isAdmin(),cur=view.page==="home"?"home":view.page==="notis"?"notis":(view.at||"guru"),nt=["notis","Notis"+(remNew()?" ●":"")],items=adm?[["home","Pelajar"],["hadir","Kehadiran"],["wang","Kewangan"+(bkNew()?" ●":"")],["guru","Guru"],nt]:[["home","Pelajar"],["myatt","Kehadiran"],nt,["out","Keluar"]];
+ const adm=isAdmin(),cur=view.page==="home"?"home":view.page==="notis"?"notis":(view.at||"guru"),nt=["notis","Notis"+(remNew()?" ●":"")],items=LITE?[["home","Pelajar"],["out","Keluar"]]:adm?[["home","Pelajar"],["hadir","Kehadiran"],["wang","Kewangan"+(bkNew()?" ●":"")],["guru","Guru"],nt]:[["home","Pelajar"],["myatt","Kehadiran"],nt,["out","Keluar"]];
  return `<div class="bnav" role="navigation" aria-label="Menu utama">${items.map(([k,t])=>`<button data-bn="${k}" aria-current="${k===cur&&k!=="myatt"&&k!=="out"}"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[k==="myatt"?"hadir":k]}</svg>${t}</button>`).join("")}</div>`;
 }
 /* ===== GAME HAFAZAN SUARA ===== */
@@ -1749,6 +1758,7 @@ function tOpen(st){T.o=st;T.g="menu";let el=document.getElementById("tajov");if(
 const tajCard=st=>`<section class="card"><h3>📚 Game tajwid</h3><span class="muted">100 soalan tentang mad, nun sakinah, mim sakinah, tanda-tanda Al-Quran dan waqaf, dalam 5 jenis game, ditambah Potong Jawapan dan Makhraj Ceria.</span><button class="gold" data-act="taj">Main game tajwid</button></section>`;
 
 function render(){
+ if(LITE&&["admin","notis","myatt"].includes(view.page))view.page="home";
  const A=document.getElementById("app"),st=me();let h="";
  if(!storeOk)h+=`<div class="msg">Telefon ini tidak membenarkan simpanan. Rekod akan hilang bila ditutup. Cuba buka dalam Chrome atau Safari biasa, bukan mod peribadi.</div>`;
  if(toast){h+=`<div class="msg" role="status">${esc(toast)}</div>`;toast=""}
@@ -1774,13 +1784,13 @@ function render(){
  }else if(view.page==="reg"){
   h+=`<section class="card"><h2>Daftar akaun guru</h2><span class="muted">Akaun pertama menjadi akaun admin.</span><label>Nama guru<input id="rn" maxlength="40" autocomplete="name"></label><label>Nama pengguna<input id="ru" autocapitalize="none" maxlength="30" autocomplete="username"></label><label>Kata laluan atau PIN (sekurang-kurangnya 4)<input id="rp" type="password" maxlength="40" autocomplete="new-password"></label><label>Ulang kata laluan<input id="rp2" type="password" maxlength="40" autocomplete="new-password"></label><button class="gold" data-act="register">Daftar</button><button class="alt" data-act="toLogin">Kembali</button><span class="muted">Catat kata laluan ini. Kalau lupa, ia tak boleh ditetapkan semula tanpa memadam data telefon ini.</span></section>`;
  }else if(view.page==="home"){
-  h+=`<div class="row" style="align-items:center;flex-wrap:nowrap"><span style="color:var(--card);font-weight:800">${esc(guruName()||"Guru")}${isAdmin()?" · Admin":""}</span><button class="alt" data-act="logout" style="flex:0 0 120px;background:transparent;color:var(--card);border-color:var(--gold)">Log keluar</button></div><button class="alt" data-act="pdpaView" style="background:transparent;color:var(--card);border-color:var(--gold)">Perakuan PDPA</button><button class="alt" data-act="rateOpen" style="background:transparent;color:var(--card);border-color:var(--gold)">⭐ Beri rating app</button>`+(remNew()?`<button class="alt" data-bn="notis" style="background:#fbefc7;color:#2a2a1f;border-color:var(--gold)">🔔 ${remNew()} peringatan kelas · Buka Notis</button>`:"")+`<section class="card"><details data-hd="p"${hd("p",1)}><summary><h2 style="display:inline">Pelajar (${visible().length})</h2></summary>${visible().length?`<div class="sgrid">`+visible().map(s=>`<button class="sbox" data-go="${s.id}">${avt(s)}<b>${esc(s.name)}</b><small>${[s.prog==="mengaji"?((s.ngaji||{})[today()]?"Sudah mengaji hari ini ✓":"Belum mengaji hari ini"):(s.records[today()]?"Sudah hafal hari ini ✓":"Belum hafal hari ini"),s.prog?progTag(s):"",isAdmin()?esc(ownerName(s.owner)):""].filter(Boolean).join(" · ")}</small></button>`).join("")+`</div>`:`<p>Belum ada pelajar. Tekan butang di bawah untuk tambah pelajar pertama.</p>`}</details>
-  <button class="gold" data-act="new">+ Tambah pelajar baru</button>${isAdmin()?``:`<span class="muted">Kehadiran anda bulan ini: ${attCount(view.user,today().slice(0,7)).H} hari hadir.</span>`}</section>
+  h+=(OPEN?"":`<div class="row" style="align-items:center;flex-wrap:nowrap"><span style="color:var(--card);font-weight:800">${esc(guruName()||"Guru")}${isAdmin()?" · Admin":""}</span><button class="alt" data-act="logout" style="flex:0 0 120px;background:transparent;color:var(--card);border-color:var(--gold)">Log keluar</button></div><button class="alt" data-act="pdpaView" style="background:transparent;color:var(--card);border-color:var(--gold)">Perakuan PDPA</button>`)+(LITE?"":`<button class="alt" data-act="rateOpen" style="background:transparent;color:var(--card);border-color:var(--gold)">⭐ Beri rating app</button>`)+(!LITE&&remNew()?`<button class="alt" data-bn="notis" style="background:#fbefc7;color:#2a2a1f;border-color:var(--gold)">🔔 ${remNew()} peringatan kelas · Buka Notis</button>`:"")+`<section class="card"><details data-hd="p"${hd("p",1)}><summary><h2 style="display:inline">Pelajar (${visible().length})</h2></summary>${visible().length?`<div class="sgrid">`+visible().map(s=>`<button class="sbox" data-go="${s.id}">${avt(s)}<b>${esc(s.name)}</b><small>${[s.prog==="mengaji"?((s.ngaji||{})[today()]?"Sudah mengaji hari ini ✓":"Belum mengaji hari ini"):(s.records[today()]?"Sudah hafal hari ini ✓":"Belum hafal hari ini"),s.prog?progTag(s):"",isAdmin()?esc(ownerName(s.owner)):""].filter(Boolean).join(" · ")}</small></button>`).join("")+`</div>`:`<p>Belum ada pelajar. Tekan butang di bawah untuk tambah pelajar pertama.</p>`}</details>
+  <button class="gold" data-act="new">+ Tambah pelajar baru</button>${isAdmin()||LITE?``:`<span class="muted">Kehadiran anda bulan ini: ${attCount(view.user,today().slice(0,7)).H} hari hadir.</span>`}</section>
   ${myAtt()}
   ${fbHomeLine()}
   ${classCard()}
   ${klsAllCard()}
-  <section class="card"><details><summary>Simpan salinan / masukkan kod bilik</summary><p class="muted">Rekod disimpan dalam telefon ini sahaja. Salin kod ini dan simpan di WhatsApp sebagai salinan.</p><button class="alt" data-act="backup">Salin kod simpanan</button><label>Tampal kod simpanan di sini<textarea id="code" rows="3"></textarea></label><button class="alt" data-act="restore">Masukkan semula rekod</button></details></section>`;
+  ${LITE?"":`<section class="card"><details><summary>Simpan salinan / masukkan kod bilik</summary><p class="muted">Rekod disimpan dalam telefon ini sahaja. Salin kod ini dan simpan di WhatsApp sebagai salinan.</p><button class="alt" data-act="backup">Salin kod simpanan</button><label>Tampal kod simpanan di sini<textarea id="code" rows="3"></textarea></label><button class="alt" data-act="restore">Masukkan semula rekod</button></details></section>`}`;
  }else if(view.page==="notis"&&view.auth==="guru"){
   remSeen();h+=`<section class="card"><h2>Notis</h2>${remList().join("")||"<p>Tiada peringatan kelas untuk hari ini atau esok.</p>"}<span class="muted">Peringatan kelas hari ini dan esok bagi pelajar anda.</span></section>`;
  }else if(view.page==="admin"&&isAdmin()){
@@ -1794,12 +1804,13 @@ function render(){
  }else if(view.page==="lock"){
   h+=`<section class="card"><h2>Bilik ${esc(st.name)}</h2><label>Kod guru atau kod ibu bapa<input id="try" type="password" inputmode="numeric" maxlength="4"></label><button class="gold" data-act="unlock">Masuk</button>${st.pin?"":`<label>Guru: cipta kod guru dahulu<input id="newpin" type="password" inputmode="numeric" maxlength="4"></label><button class="alt" data-act="setPin">Simpan kod guru & masuk</button>`}<button class="alt" data-act="home">Kembali</button></section>`;
  }else{
-  if(view.tab==="hari"&&!hasH(st))view.tab="ngaji";else if(view.tab==="ngaji"&&!hasN(st))view.tab="hari";
-  h+=`${view.role==="parent"?`<button class="alt" data-act="rateOpen" style="background:transparent;color:var(--card);border-color:var(--gold)">⭐ Beri rating app</button>`:""}<button class="gold" data-act="home">${view.role==="parent"?"Log keluar":"← Keluar bilik"}</button><nav>${[...(hasH(st)?[["hari","Hafazan","🌟"]]:[]),...(hasN(st)?[["ngaji","Mengaji","📖"]]:[]),["jadual","Jadual","🗓️"],["rekod","Rekod","📝"],...(view.role==="parent"?[["yuran","Yuran","💰"]]:[])].map(([k,t,e])=>`<button data-tab="${k}" aria-current="${view.tab===k}"><i>${e}</i>${t}</button>`).join("")}</nav>`+(view.role==="parent"&&view.tab!=="jadual"&&me()&&klsNew(me())?`<section class="card"><b>🔔 Ada kemas kini kehadiran atau kelas.</b> <span class="muted">Buka tab Jadual.</span></section>`:"");
+  if(LITE&&view.tab!=="hari"&&view.tab!=="ngaji"&&view.tab!=="jadual"&&view.tab!=="rekod")view.tab=hasH(st)?"hari":"ngaji";
+  if(view.tab==="jadual"||view.tab==="rekod"){}else if(view.tab==="hari"&&!hasH(st))view.tab="ngaji";else if(view.tab==="ngaji"&&!hasN(st))view.tab="hari";
+  h+=`${view.role==="parent"?`<button class="alt" data-act="rateOpen" style="background:transparent;color:var(--card);border-color:var(--gold)">⭐ Beri rating app</button>`:""}<button class="gold" data-act="home">${view.role==="parent"?"Log keluar":"← Keluar bilik"}</button><nav>${[...(hasH(st)?[["hari","Hafazan","🌟"]]:[]),...(hasN(st)?[["ngaji","Mengaji","📖"]]:[]),...(LITE?[["jadual","Jadual","🗓️"],["rekod","Rekod","📝"]]:[["jadual","Jadual","🗓️"],["rekod","Rekod","📝"]]),...(view.role==="parent"&&!LITE?[["yuran","Yuran","💰"]]:[])].map(([k,t,e])=>`<button data-tab="${k}" aria-current="${view.tab===k}"><i>${e}</i>${t}</button>`).join("")}</nav>`+(!LITE&&view.role==="parent"&&view.tab!=="jadual"&&me()&&klsNew(me())?`<section class="card"><b>🔔 Ada kemas kini kehadiran atau kelas.</b> <span class="muted">Buka tab Jadual.</span></section>`:"");
   const par=view.role==="parent";
   if(view.saved&&view.tab!=="rekod"){h+=pdfCard(st)}
   if(view.tab==="ngaji")h+=latihanCard()+tajCard(st);
-  if(view.tab==="hari")h+=gameCard(st)+(par?hariRumah(st):hari(st))+photoCard(st);else if(view.tab==="ngaji")h+=(par?mengajiRumah(st):mengaji(st)+listCard("Latihan mengaji di rumah",st.homeNgaji,ngajiText))+quranLink()+photoCard(st);else if(view.tab==="jadual")h+=(par?klsParent(st):klsCard(st))+kelas(st)+(hasH(st)?jadual(st):urus(st,null));else if(view.tab==="yuran"&&par)h+=yuranCard(st);else h+=pdfCard(st)+rekod(st);
+  if(view.tab==="hari")h+=gameCard(st)+(par?hariRumah(st):hari(st))+photoCard(st);else if(view.tab==="ngaji")h+=(par?mengajiRumah(st):mengaji(st)+listCard("Latihan mengaji di rumah",st.homeNgaji,ngajiText))+quranLink()+photoCard(st);else if(view.tab==="jadual")h+=LITE?kelas(st):(par?klsParent(st):klsCard(st))+kelas(st)+(hasH(st)?jadual(st):urus(st,null));else if(view.tab==="yuran"&&par)h+=yuranCard(st);else h+=pdfCard(st)+rekod(st);
  }
  if(view.page==="room"&&view.zoom!=null&&view.zoom!==undefined){const zs=me(),zl=zs&&(zs.photos||{})[view.date||today()];if(zl&&zl[view.zoom])h+=`<div class="zoomov"><img src="${zl[view.zoom]}" alt="Gambar besar"><button class="gold" data-act="closeZoom">Tutup</button></div>`}
  h+=bnav();document.body.classList.toggle("in",!!view.auth&&!["intro","login","reg","guide"].includes(view.page));
@@ -1875,6 +1886,7 @@ function classReport(){
 }
 const classLink=()=>"https://wa.me/"+waNum((meU()||{}).wa)+"?text="+encodeURIComponent(classReport());
 function classCard(){
+ if(LITE)return"";
  if(!visible().length)return "";
  const back=view.back||0;
  return `<section class="card"><details${view.open?" open":""}><summary>Untuk guru: laporan bulanan</summary><p class="muted">${isAdmin()?"Gabungan semua pelajar semua guru":"Gabungan pelajar anda"}, dikira sendiri daripada rekod.</p><div class="row">${[0,1].map(v=>`<button class="${back===v?"":"alt"}" data-back="${v}" aria-pressed="${back===v}">${ymName(ymOf(v))}</button>`).join("")}</div>
@@ -2079,7 +2091,7 @@ document.getElementById("app").addEventListener("input",e=>{if(!e.target.dataset
 document.getElementById("app").addEventListener("change",e=>{if(e.target.id==="juz"&&e.target.value!==""){const[n,a]=JUZ[+e.target.value];document.getElementById("start").value=IDX[n];document.getElementById("ayah").value=a;return}if(e.target.dataset.uf&&/\|jenis$/.test(e.target.dataset.uf)&&isAdmin()){render();return}if(e.target.dataset.sl&&isAdmin()){const s1=data.students.find(x=>x.id===e.target.dataset.sl);if(s1){s1[e.target.dataset.sk]=e.target.value;save();render()}return}if(e.target.id==="gred"){const n=document.getElementById("note"),g=GRED.find(x=>x[0]===e.target.value);if(n&&(!n.value||GRED.some(x=>x[1]===n.value)))n.value=g?g[1]:"";return}if(e.target.id==="photo"){addPhotos([...e.target.files]);e.target.value="";return}if(e.target.id==="bukti"){addBukti(e.target.files[0]);e.target.value="";return}if(e.target.id==="adate"&&e.target.value&&isAdmin()){view.adate=e.target.value;render();return}if(e.target.id==="ndate"&&e.target.value&&e.target.value<=today()){view.date=e.target.value;view.result=null;render()}});
 /* ===== BAHASA / LANGUAGE ===== */
 let LANG="ms";try{LANG=localStorage.getItem("tpl-lang")==="en"?"en":"ms"}catch(e){}
-const EN={
+const EN={"Tetapan":"Settings","Tetapan app":"App settings","Bahasa":"Language","Saiz tulisan":"Text size","Kecil":"Small","Biasa":"Normal","Besar":"Large","Lebih besar":"Larger","Muzik dan suara game":"Game music and voice","Kurangkan gerakan":"Reduce motion","Nama guru":"Teacher name","Simpan nama":"Save name","Tersimpan":"Saved","Beri rating app":"Rate the app","Buka halaman rating":"Open rating page","Padam semua data":"Delete all data","Tekan sekali lagi untuk padam":"Press again to delete","Hidup":"On","Mati":"Off",
 "Sedikit setiap hari, lama-lama jadi banyak":"A little every day adds up to a lot",
 "Masuk ke apps":"Enter the app","Cara guna apps":"How to use the app","Ibu bapa":"Parents","Guru":"Teacher","Admin":"Admin",
 "Masuk bilik anak":"Enter your child's room",
@@ -2135,7 +2147,7 @@ const EN={
 "Jadual hafazan 7 hari":"7-day memorisation schedule","Jadual bergerak ikut kemampuan. Jika “Perlu ulang”, ayat sama keluar semula.":"The schedule moves according to ability. If marked “Needs repeat”, the same verse comes again.",
 "PIN 4 angka":"4-digit PIN","Salin kod bilik untuk ibu bapa":"Copy room code for parents",
 "Hantar kod bilik, nama pengguna dan PIN kepada ibu bapa melalui WhatsApp. Di telefon mereka: tekan “Masukkan kod bilik daripada guru”, tampal, kemudian log masuk.":"Send the room code, username and PIN to the parents by WhatsApp. On their phone: tap “Enter room code from teacher”, paste, then log in.",
-"Semua rekod Ali akan hilang.":"All of Ali's records will be lost.","7 hari":"7 days","Tekan tempoh untuk sediakan PDF berlogo AQIA.":"Tap a period to prepare a PDF with the AQIA logo.",
+"Semua rekod Ali akan hilang.":"All of Ali's records will be lost.","7 hari":"7 days","Tekan tempoh untuk sediakan PDF berlogo.":"Tap a period to prepare a PDF with the AQIA logo.",
 "hari berturut":"days in a row","ayat dihafal":"verses memorised","hari direkod":"days recorded","Kemajuan 30 juz":"30-juz progress","Belum ada ayat direkod.":"No verses recorded yet.",
 "0 daripada 30 juz lengkap. Dikira daripada rekod dalam apps.":"0 of 30 juz complete. Calculated from the records in the app.","Rekod hafazan dengan guru":"Memorisation records with the teacher","Latihan hafazan di rumah":"Memorisation practice at home",
 "✓ lancar · ~ kurang lancar · ↻ perlu ulang. Tekan tarikh untuk semak atau isi.":"✓ fluent · ~ less fluent · ↻ needs repeat. Tap a date to check or fill in.","← Kembali":"← Back",
@@ -2463,6 +2475,7 @@ function sayList(list,onStart,onEnd){
   u.onend=u.onerror=()=>{if(my!==spk)return;onStart&&onStart(false);next()};
   try{speechSynthesis.speak(u)}catch(e){}}
  setTimeout(next,80)}
+window.mkhPrefs={get:()=>({mus,narr}),set:(m,n)=>{mus=!!m;narr=!!n;try{localStorage.setItem("tpl-mkh-mus",mus?"1":"0");localStorage.setItem("tpl-mkh-nar",narr?"1":"0")}catch(e){}if(!mus)stopMusic();if(!narr)hush()}};
 window.mkhOpen=function(){
  if(document.getElementById("mkov"))return;
  const ov=document.createElement("div");ov.id="mkov";document.body.appendChild(ov);
@@ -2661,6 +2674,74 @@ window.mkhOpen=function(){
   main.querySelector("#mkgo").onclick=()=>{started=true;A();music();try{const u=new SpeechSynthesisUtterance(" ");u.volume=0;speechSynthesis.speak(u)}catch(e){}showMap()}}
  showIntro()};
 })();
+/* ===== TETAPAN APP (tab tarik keluar/masuk) ===== */
+(function(){
+ const P=(k,d)=>{try{const v=localStorage.getItem("tpl-"+k);return v===null?d:v}catch(e){return d}},W=(k,v)=>{try{localStorage.setItem("tpl-"+k,v)}catch(e){}};
+ const css=document.createElement("style");css.textContent=`
+#langb{display:none!important}
+#spw{position:fixed;top:0;right:0;bottom:0;width:min(86vw,340px);z-index:60;transform:translateX(100%);transition:transform .3s cubic-bezier(.2,.9,.3,1);display:flex}
+#spw.open{transform:none}
+#spw .sph{position:absolute;left:-46px;top:34%;width:46px;min-height:104px;padding:10px 0;border-radius:14px 0 0 14px;background:#0f2563;border:1.5px solid #d9b25f;border-right:0;color:#f6dc98;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;font:800 11px/1 inherit;letter-spacing:.06em;box-shadow:-4px 4px 12px rgba(0,0,0,.3)}
+#spw .sph svg{width:22px;height:22px;transition:transform .5s}
+#spw.open .sph svg{transform:rotate(180deg)}
+#spw .sph span{writing-mode:vertical-rl}
+#spw .spp{flex:1;min-width:0;background:#0f2563;border-left:2px solid #d9b25f;color:#fff6df;padding:calc(14px + env(safe-area-inset-top,0px)) 14px calc(14px + env(safe-area-inset-bottom,0px));overflow-y:auto;display:flex;flex-direction:column;gap:12px;box-shadow:-8px 0 24px rgba(0,0,0,.35)}
+#spw h2{margin:0;font-size:18px;color:#f6dc98;letter-spacing:.04em}
+#spw .sr{background:#ffffff14;border:1px solid #d9b25f55;border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+#spw .sr b{font-size:13px;color:#f6dc98}
+#spw .sr small{font-size:12px;opacity:.8;line-height:1.35}
+#spw .sg{display:flex;gap:6px;flex-wrap:wrap}
+#spw button.sb{flex:1;min-height:42px;padding:0 10px;border-radius:11px;border:1.5px solid #d9b25f;background:transparent;color:#f6dc98;font-weight:800;font-size:13px;cursor:pointer}
+#spw button.sb[aria-pressed=true]{background:#d9b25f;color:#0f2563}
+#spw button.sb.red{border-color:#ff8a80;color:#ffb4ab}
+#spw input.si{min-height:42px;border-radius:11px;border:1.5px solid #d9b25f;background:#fff;color:#0f2563;padding:0 10px;font-size:15px;width:100%;box-sizing:border-box}
+html.lowmo *,html.lowmo *:before,html.lowmo *:after{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important}
+@media (prefers-reduced-motion:reduce){#spw{transition:none}}
+`;document.head.appendChild(css);
+ const w=document.createElement("div");w.id="spw";w.setAttribute("role","complementary");
+ w.innerHTML='<button type="button" class="sph" id="sph" aria-expanded="false" aria-controls="spp" aria-label="Buka atau tutup tetapan"><svg viewBox="0 0 24 24" fill="none" stroke="#f6dc98" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Tetapan</span></button><div class="spp" id="spp"></div>';
+ document.body.appendChild(w);
+ const pn=w.querySelector("#spp"),hb=w.querySelector("#sph");
+ const zs=[["0.9","Kecil"],["1","Biasa"],["1.15","Besar"],["1.3","Lebih besar"]];
+ function applyZoom(){const z=P("zoom","1");const a=document.getElementById("app");if(a)a.style.zoom=z==="1"?"":z}
+ function applyMo(){document.documentElement.classList.toggle("lowmo",P("lowmo","0")==="1")}
+ function paint(){
+  const lang=(typeof LANG!=="undefined"?LANG:"ms"),z=P("zoom","1"),lm=P("lowmo","0")==="1",mp=window.mkhPrefs?window.mkhPrefs.get():{mus:true,narr:true},nm=(typeof guruName==="function"?guruName():"")||"";
+  const pr=(on)=>' aria-pressed="'+!!on+'"';
+  pn.innerHTML='<h2>Tetapan app</h2>'+
+  '<div class="sr"><b>Bahasa</b><div class="sg"><button type="button" class="sb" data-s="lang:ms"'+pr(lang==="ms")+'>Bahasa Melayu</button><button type="button" class="sb" data-s="lang:en"'+pr(lang==="en")+'>English</button></div></div>'+
+  '<div class="sr"><b>Saiz tulisan</b><div class="sg">'+zs.map(a=>'<button type="button" class="sb" data-s="zoom:'+a[0]+'"'+pr(z===a[0])+'>'+a[1]+'</button>').join("")+'</div></div>'+
+  '<div class="sr"><b>Muzik dan suara game</b><div class="sg"><button type="button" class="sb" data-s="mus"'+pr(mp.mus)+'>Muzik: '+(mp.mus?"hidup":"mati")+'</button><button type="button" class="sb" data-s="narr"'+pr(mp.narr)+'>Suara: '+(mp.narr?"hidup":"mati")+'</button></div><small>Untuk game Makhraj Ceria. Boleh juga dipasang di dalam game.</small></div>'+
+  '<div class="sr"><b>Kurangkan gerakan</b><div class="sg"><button type="button" class="sb" data-s="lowmo"'+pr(lm)+'>'+(lm?"Hidup":"Mati")+'</button></div><small>Matikan kebanyakan animasi kalau telefon rasa berat.</small></div>'+
+  '<div class="sr"><b>Nama guru</b><input class="si" id="spn" maxlength="40" value="'+String(nm).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;")+'" aria-label="Nama guru"><button type="button" class="sb" data-s="name">Simpan nama</button></div>'+
+  '<div class="sr"><b>Beri rating app</b><button type="button" class="sb" data-s="rate">Buka halaman rating</button></div>'+
+  '<div class="sr"><b>Simpan salinan data</b><small>Salin kod, simpan di WhatsApp sebagai salinan.</small><button type="button" class="sb" data-s="backup">Salin kod simpanan</button></div>'+
+  '<div class="sr"><b>Masukkan semula data</b><small>Tampal kod simpanan di sini.</small><textarea id="code" rows="3" class="si" style="padding:8px;min-height:70px" aria-label="Kod simpanan"></textarea><button type="button" class="sb" data-s="restore">Masukkan semula rekod</button><small id="spmsg" role="status"></small></div>'+
+  '<div class="sr"><b>Padam bilik pelajar</b><small>Tekan dua kali untuk padam seorang pelajar.</small>'+((typeof visible==="function"?visible():[]).map(x=>'<button type="button" class="sb red" data-s="delst:'+String(x.id).replace(/[^\w]/g,"")+'">Padam '+String(x.name).replace(/&/g,"&amp;").replace(/</g,"&lt;")+'</button>').join("")||'<small>Tiada pelajar.</small>')+'</div>'+
+  '<div class="sr"><b>Padam semua data</b><small>Memadam semua pelajar dan rekod dalam app Dummy ini di peranti ini sahaja. Tidak boleh diundur.</small><button type="button" class="sb red" data-s="wipe" id="spwipe">Padam semua data</button></div>'+
+  '<div class="sr"><small>Quran Skill Boost Camp · versi D1</small></div>'}
+ let wipeT=0;
+ function toggle(o){const on=o===undefined?!w.classList.contains("open"):o;w.classList.toggle("open",on);hb.setAttribute("aria-expanded",String(on));if(on)paint()}
+ hb.addEventListener("click",()=>toggle());
+ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&w.classList.contains("open"))toggle(false)});
+ document.addEventListener("click",e=>{if(w.classList.contains("open")&&!w.contains(e.target))toggle(false)},true);
+ pn.addEventListener("click",e=>{const b=e.target.closest("[data-s]");if(!b)return;const k=b.dataset.s;
+  if(k.startsWith("lang:")){setLang(k.slice(5));paint();return}
+  if(k.startsWith("zoom:")){W("zoom",k.slice(5));applyZoom();paint();return}
+  if(k==="lowmo"){W("lowmo",P("lowmo","0")==="1"?"0":"1");applyMo();paint();return}
+  if(k==="mus"||k==="narr"){if(window.mkhPrefs){const c=window.mkhPrefs.get();window.mkhPrefs.set(k==="mus"?!c.mus:c.mus,k==="narr"?!c.narr:c.narr)}paint();return}
+  if(k==="name"){const v=(document.getElementById("spn").value||"").trim();if(!v)return;const u=(typeof meU==="function")&&meU();if(u)u.name=v;data.teacher=v;save();b.textContent="Tersimpan";try{render()}catch(x){}setTimeout(()=>{b.textContent="Simpan nama"},1400);return}
+  if(k==="backup"){const t=JSON.stringify({students:visible().map(s=>{const o={...s};delete o.pin;delete o.photos;return o})}),m=document.getElementById("spmsg"),c=document.getElementById("code");c.value=t;let ok=()=>{m.textContent="Kod sudah disalin. Tampal dan simpan di WhatsApp."},no=()=>{c.focus();c.select();m.textContent="Tekan lama pada kotak, pilih Salin."};try{navigator.clipboard.writeText(t).then(ok,no)}catch(x){no()}return}
+  if(k==="restore"){const p=document.createElement("button");p.dataset.act="restore";p.hidden=true;document.getElementById("app").appendChild(p);p.click();p.remove();const tt=(typeof toast==="string"&&toast)||"";setTimeout(()=>{paint();const m=document.getElementById("spmsg");if(m)m.textContent=tt||"Siap. Semak senarai pelajar."},60);return}
+  if(k.startsWith("delst:")){const id=k.slice(6);if(b.dataset.arm!==id){b.dataset.arm=id;const o=b.textContent;b.textContent="Tekan lagi untuk padam";setTimeout(()=>{if(b.isConnected){delete b.dataset.arm;b.textContent=o}},4000);return}
+   data.students=data.students.filter(x=>String(x.id).replace(/[^\w]/g,"")!==id);save();try{render()}catch(x){}paint();return}
+  if(k==="rate"){toggle(false);try{rateRet=Object.assign({},view);rateN=0;rateTx="";go({page:"rate"})}catch(x){}return}
+  if(k==="wipe"){if(!wipeT){b.textContent="Tekan sekali lagi untuk padam";wipeT=setTimeout(()=>{wipeT=0;b.textContent="Padam semua data"},5000);return}
+   clearTimeout(wipeT);try{Object.keys(localStorage).filter(x=>x.indexOf("tpl-")===0).forEach(x=>localStorage.removeItem(x))}catch(x){}location.reload()}});
+ applyZoom();applyMo();
+ const ro=new MutationObserver(()=>applyZoom());ro.observe(document.getElementById("app"),{attributes:true,attributeFilter:["style"]});
+})();
+
 
 
 
