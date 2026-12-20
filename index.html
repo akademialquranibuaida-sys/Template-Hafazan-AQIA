@@ -2675,6 +2675,54 @@ window.mkhOpen=function(){
   main.querySelector("#mkgo").onclick=()=>{started=true;A();music();try{const u=new SpeechSynthesisUtterance(" ");u.volume=0;speechSynthesis.speak(u)}catch(e){}showMap()}}
  showIntro()};
 })();
+/* ===== SINKRON AWAN DUMMY (Firebase asing, kod bilik) ===== */
+(function(){
+ const P=(k,d)=>{try{const v=localStorage.getItem("tpl-"+k);return v===null?d:v}catch(e){return d}},W=(k,v)=>{try{if(v===null)localStorage.removeItem("tpl-"+k);else localStorage.setItem("tpl-"+k,v)}catch(e){}};
+ const S={busy:false,last:0,err:"",t:0},H={};
+ const URLRE=/^(https:\/\/[\w.-]+(:\d+)?|http:\/\/(127\.0\.0\.1|localhost)(:\d+)?)$/;
+ const cfg=()=>{const d=P("sdb","").replace(/\/+$/,""),r=P("sroom","");return URLRE.test(d)&&/^[a-z0-9]{12,40}$/.test(r)?{d,r}:null};
+ const hs=s=>{const o={...s};delete o.photos;delete o._u;return JSON.stringify(o)};
+ const U=(c,p)=>c.d+"/rooms/"+c.r+p+".json";
+ const _save=save;
+ function touch(){if(!cfg())return;data.tsDel=data.tsDel||{};const now=Date.now(),seen={};
+  data.students.forEach(s=>{seen[s.id]=1;const h=hs(s);if(H[s.id]!==h){s._u=now;H[s.id]=h}});
+  Object.keys(H).forEach(id=>{if(!seen[id]){delete H[id];data.tsDel[id]=now}})}
+ save=function(){try{touch()}catch(e){}_save();try{sched()}catch(e){}};
+ function sched(){if(!cfg())return;clearTimeout(S.t);S.t=setTimeout(()=>sync(),1500)}
+ function init(){const now=Date.now();data.tsDel=data.tsDel||{};data.students.forEach(s=>{if(!s._u)s._u=now;H[s.id]=hs(s)})}
+ async function sync(){const c=cfg();if(!c||S.busy)return false;S.busy=true;
+  try{
+   const r=await fetch(U(c,""));if(!r.ok)throw 0;const rem=(await r.json())||{},RS=rem.students||{},RD=rem.del||{};
+   data.tsDel=data.tsDel||{};let ch=false;const jobs=[];
+   Object.entries(RD).forEach(([id,t])=>{const i=data.students.findIndex(s=>s.id===id);if(i>=0&&(data.students[i]._u||0)<=t){data.students.splice(i,1);delete H[id];ch=true}data.tsDel[id]=Math.max(data.tsDel[id]||0,t)});
+   Object.entries(RS).forEach(([id,e])=>{if(!e||typeof e.j!=="string")return;const td=data.tsDel[id];if(td&&td>=(e.u||0))return;
+    let rs;try{rs=JSON.parse(e.j)}catch(x){return}if(!rs||rs.id!==id)return;rs._u=e.u||0;
+    const i=data.students.findIndex(s=>s.id===id);
+    if(i<0){data.students.push(rs);H[id]=hs(rs);ch=true}
+    else{const l=data.students[i];if((rs._u||0)>(l._u||0)){if(l.photos)rs.photos=l.photos;data.students[i]=rs;H[id]=hs(rs);ch=true}}});
+   data.students.forEach(l=>{const e=RS[l.id];if(!e||(l._u||0)>(e.u||0)){const o={...l};delete o.photos;delete o._u;jobs.push(fetch(U(c,"/students/"+l.id),{method:"PUT",body:JSON.stringify({u:l._u||Date.now(),j:JSON.stringify(o)})}).then(x=>{if(!x.ok)throw 0}))}});
+   Object.entries(data.tsDel).forEach(([id,t])=>{if(!RD[id]||RD[id]<t){jobs.push(fetch(U(c,"/del/"+id),{method:"PUT",body:JSON.stringify(t)}).then(x=>{if(!x.ok)throw 0}));if(RS[id])jobs.push(fetch(U(c,"/students/"+id),{method:"DELETE"}))}});
+   await Promise.all(jobs);
+   S.last=Date.now();S.err="";
+   if(ch){_save();if(view.id&&view.page==="room"&&!data.students.some(s=>s.id===view.id))view.page="home";if(!document.getElementById("mkov")&&!document.getElementById("tajov")){try{typeof keepForm==="function"?keepForm():render()}catch(e){}}}
+   return true;
+  }catch(e){S.err="Tak dapat sambung ke awan. Semak internet dan alamat.";return false}
+  finally{S.busy=false}}
+ const b64=s=>btoa(s),unb=s=>atob(s);
+ window.TS={
+  on:()=>!!cfg(),S,sync,
+  code:()=>{const c=cfg();return c?"TPL1."+b64(c.d+"|"+c.r):""},
+  async create(url){url=(url||"").trim().replace(/\/+$/,"");if(!URLRE.test(url))return"Alamat tidak sah. Contoh: https://nama-projek-default-rtdb.firebaseio.com";
+   const room=[...crypto.getRandomValues(new Uint8Array(20))].map(x=>"abcdefghijklmnopqrstuvwxyz0123456789"[x%36]).join("");
+   W("sdb",url);W("sroom",room);init();_save();const ok=await sync();if(!ok){W("sdb",null);W("sroom",null);return"Tak dapat sambung. Semak alamat Firebase dan Rules."}return""},
+  async join(code){code=(code||"").replace(/\s/g,"");if(code.indexOf("TPL1.")!==0)return"Kod tidak betul.";let d,r;try{[d,r]=unb(code.slice(5)).split("|")}catch(e){return"Kod tidak betul."}
+   if(!URLRE.test(d||"")||!/^[a-z0-9]{12,40}$/.test(r||""))return"Kod tidak betul.";W("sdb",d);W("sroom",r);init();const ok=await sync();if(!ok){W("sdb",null);W("sroom",null);return"Tak dapat sambung. Semak internet."}return""},
+  stop(){W("sdb",null);W("sroom",null);Object.keys(H).forEach(k=>delete H[k])},
+  status(){if(!cfg())return"";if(S.err)return S.err;return S.last?"Aktif ✓ Terakhir sinkron "+new Date(S.last).toLocaleTimeString("ms-MY",{hour:"2-digit",minute:"2-digit"}):"Menyambung..."}
+ };
+ if(cfg())init();setTimeout(sync,800);setInterval(()=>{if(!document.hidden)sync()},25000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync()});window.addEventListener("online",()=>sync())
+})();
+
 /* ===== TETAPAN APP (tab tarik keluar/masuk) ===== */
 (function(){
  const P=(k,d)=>{try{const v=localStorage.getItem("tpl-"+k);return v===null?d:v}catch(e){return d}},W=(k,v)=>{try{localStorage.setItem("tpl-"+k,v)}catch(e){}};
@@ -2715,8 +2763,11 @@ html.lowmo *,html.lowmo *:before,html.lowmo *:after{animation-duration:.01s!impo
   '<div class="sr"><b>Muzik dan suara game</b><div class="sg"><button type="button" class="sb" data-s="mus"'+pr(mp.mus)+'>Muzik: '+(mp.mus?"hidup":"mati")+'</button><button type="button" class="sb" data-s="narr"'+pr(mp.narr)+'>Suara: '+(mp.narr?"hidup":"mati")+'</button></div><small>Untuk game Makhraj Ceria. Boleh juga dipasang di dalam game.</small></div>'+
   '<div class="sr"><b>Kurangkan gerakan</b><div class="sg"><button type="button" class="sb" data-s="lowmo"'+pr(lm)+'>'+(lm?"Hidup":"Mati")+'</button></div><small>Matikan kebanyakan animasi kalau telefon rasa berat.</small></div>'+
   '<div class="sr"><b>Nama guru</b><input class="si" id="spn" maxlength="40" value="'+String(nm).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;")+'" aria-label="Nama guru"><button type="button" class="sb" data-s="name">Simpan nama</button></div>'+
+  (window.TS&&TS.on()?'<div class="sr"><b>Sinkron awan</b><small id="spsy">'+TS.status()+'</small><button type="button" class="sb" data-s="syncnow">Sinkron sekarang</button></div>':'')+
   '<div class="sr"><b>Beri rating app</b><button type="button" class="sb" data-s="rate">Buka halaman rating</button></div>'+
-  (unl?('<div class="sr"><b>Simpan salinan data</b><small>Salin kod, simpan di WhatsApp sebagai salinan.</small><button type="button" class="sb" data-s="backup">Salin kod simpanan</button></div>'+
+  (unl?(
+  '<div class="sr"><b>Sinkron awan (antara peranti)</b>'+(TS.on()?'<small>Kod sambungan. Tampal kod ini di peranti lain untuk sambung. Jangan kongsi kepada orang luar.</small><textarea class="si" id="spcode" rows="3" readonly style="padding:8px;min-height:70px">'+TS.code()+'</textarea><button type="button" class="sb" data-s="copycode">Salin kod sambungan</button><button type="button" class="sb red" data-s="syncstop">Putuskan sambungan</button>':'<small>Peranti pertama: tampal alamat Firebase, tekan Cipta. Peranti lain: tampal kod sambungan.</small><input class="si" id="spurl" placeholder="https://nama-projek-default-rtdb.firebaseio.com" aria-label="Alamat Firebase"><button type="button" class="sb" data-s="synccreate">Cipta sambungan baru</button><textarea class="si" id="spjoin" rows="2" placeholder="TPL1...." style="padding:8px;min-height:56px" aria-label="Kod sambungan"></textarea><button type="button" class="sb" data-s="syncjoin">Sambung dengan kod</button>')+'<small id="spsm" role="status"></small></div>'+
+  '<div class="sr"><b>Simpan salinan data</b><small>Salin kod, simpan di WhatsApp sebagai salinan.</small><button type="button" class="sb" data-s="backup">Salin kod simpanan</button></div>'+
   '<div class="sr"><b>Masukkan semula data</b><small>Tampal kod simpanan di sini.</small><textarea id="code" rows="3" class="si" style="padding:8px;min-height:70px" aria-label="Kod simpanan"></textarea><button type="button" class="sb" data-s="restore">Masukkan semula rekod</button><small id="spmsg" role="status"></small></div>'+  '<div class="sr"><b>Padam bilik pelajar</b><small>Tekan dua kali untuk padam seorang pelajar.</small>'+((typeof visible==="function"?visible():[]).map(x=>'<button type="button" class="sb red" data-s="delst:'+String(x.id).replace(/[^\w]/g,"")+'">Padam '+String(x.name).replace(/&/g,"&amp;").replace(/</g,"&lt;")+'</button>').join("")||'<small>Tiada pelajar.</small>')+'</div>'+
   '<div class="sr"><b>Padam semua data</b><small>Memadam semua pelajar dan rekod dalam app Dummy ini di peranti ini sahaja. Tidak boleh diundur.</small><button type="button" class="sb red" data-s="wipe" id="spwipe">Padam semua data</button></div>'+'<div class="sr"><button type="button" class="sb" data-s="lock">Kunci semula</button></div>'):(showPin?'<div class="sr"><b>'+(P("pin","")?"Masukkan PIN guru":"Tetapkan PIN guru baru (4 angka)")+'</b><small>Untuk buka butang padam.</small><input class="si" id="sppin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" aria-label="PIN guru"><button type="button" class="sb" data-s="unlock">'+(P("pin","")?"Buka":"Simpan PIN dan buka")+'</button><small id="sppm" role="status"></small></div>':''))+
   '<div class="sr"><small id="spver">Quran Skill Boost Camp · versi D1</small></div>'}
@@ -2732,6 +2783,10 @@ html.lowmo *,html.lowmo *:before,html.lowmo *:after{animation-duration:.01s!impo
   if(k==="lowmo"){W("lowmo",P("lowmo","0")==="1"?"0":"1");applyMo();paint();return}
   if(k==="mus"||k==="narr"){if(window.mkhPrefs){const c=window.mkhPrefs.get();window.mkhPrefs.set(k==="mus"?!c.mus:c.mus,k==="narr"?!c.narr:c.narr)}paint();return}
   if(k==="name"){const v=(document.getElementById("spn").value||"").trim();if(!v)return;const u=(typeof meU==="function")&&meU();if(u)u.name=v;data.teacher=v;save();b.textContent="Tersimpan";try{render()}catch(x){}setTimeout(()=>{b.textContent="Simpan nama"},1400);return}
+  if(k==="syncnow"){b.textContent="Menyambung...";TS.sync().then(()=>{paint()});return}
+  if(k==="copycode"){const c=TS.code(),m=document.getElementById("spsm");try{navigator.clipboard.writeText(c).then(()=>{m.textContent="Kod sudah disalin."},()=>{document.getElementById("spcode").select();m.textContent="Tekan lama pada kotak, pilih Salin."})}catch(x){document.getElementById("spcode").select()}return}
+  if(k==="syncstop"){TS.stop();paint();return}
+  if(k==="synccreate"||k==="syncjoin"){const m=document.getElementById("spsm");m.textContent="Menyambung...";const pr=k==="synccreate"?TS.create(document.getElementById("spurl").value):TS.join(document.getElementById("spjoin").value);pr.then(er=>{if(er){m.textContent=er;return}paint();try{render()}catch(x){}});return}
   if(k==="lock"){unl=false;showPin=false;paint();return}
   if(k==="unlock"){const v=(document.getElementById("sppin").value||"").trim(),m=document.getElementById("sppm");if(!/^\d{4,8}$/.test(v)){m.textContent="PIN mesti 4 hingga 8 angka.";return}
    hp(v).then(h=>{const cur=P("pin","");if(!cur){W("pin",h);unl=true;paint()}else if(cur===h){unl=true;paint()}else m.textContent="PIN salah."});return}
