@@ -636,7 +636,7 @@ function adminPage(){
   <section class="card"><h3>Bahagian guru ${ymName(wm)}</h3>${users().map(u=>{const c=attCount(u.user,wm);let sm;if(u.jenis==="sesi"){const p=sesiPay(u,wm);sm=p.lines.length||p.unset?p.lines.map(l=>kLabel(l.k)+": "+l.n+" sesi × "+rm(l.r)).join("<br>")+(p.unset?`<br>${p.unset} sesi belum ada kategori pelajar`:""):"Belum ada sesi direkod bulan ini"}else sm=u.jenis==="hari"?rm(u.gaji)+" × "+c.H+" hari hadir":"Tetap sebulan";const due=guruDue(u,wm),all=salary(u,wm);return `<div class="day"><span>${esc(u.name)}<small>${sm}${u.jenis==="sesi"&&all>due?`<br>Menunggu pelajar bayar: ${rm(all-due)}`:""}</small></span><span>${rm(due)}</span></div><button class="alt" data-slip="${esc(u.user)}">Slip gaji ${esc(u.name)}</button>`}).join("")}<span class="muted">Isi bayaran gaji di tab Guru. Kehadiran di tab Kehadiran. Gaji setiap sesi dikira daripada rekod pelajar (satu hari rekod = satu sesi). Ia masuk ke bahagian guru bila yuran pelajar itu ditanda sudah bayar.</span></section>
   <section class="card"><h3>Yuran pelajar</h3>${st.length?st.map(s=>`<div class="feerow"><div class="day"><span>${esc(s.name)}<small>${esc(ownerName(s.owner))}</small></span><span><label class="feein">RM<input data-sf="${esc(s.id)}" type="number" inputmode="decimal" min="0" step="0.01" value="${s.fee||""}" placeholder="0"></label></span></div><div class="row"><select data-sl="${esc(s.id)}" data-sk="len"><option value="">Masa sesi</option>${opts(LEN,s.len)}</select><select data-sl="${esc(s.id)}" data-sk="freq"><option value="">Kekerapan</option>${opts(FREQ,s.freq)}</select></div>${(s.paid||{})[wm]?`<span class="muted" id="sp-${esc(s.id)}">Guru ${rm(stuGuru(s,wm))} · AQIA ${rm((+s.fee||0)-stuGuru(s,wm))}</span>`:""}<button class="${(s.paid||{})[wm]?"gold":"alt"}" data-paid="${esc(s.id)}">${(s.paid||{})[wm]?"Sudah bayar ✓":"Belum bayar"}</button>${(s.bukti||{})[wm]?`<details${(s.bkOk||{})[wm]?"":" open"}><summary>📎 Bukti bayaran ${ymName(wm)}${(s.bkOk||{})[wm]?"":" · baharu"}</summary>${BKC[bxKey(s,wm)]?`<img class="payqr" alt="Bukti bayaran" src="${esc(BKC[bxKey(s,wm)])}">`:wm<bkCut()?`<span class="muted">Gambar sudah dipadam (lebih 3 bulan).</span>`:`<button class="alt" data-bkv="${esc(s.id)}|${wm}">Lihat gambar</button>`}<span class="muted">Dihantar ${esc(new Date(s.bukti[wm].at).toLocaleString("ms-MY"))}</span>${(s.paid||{})[wm]?"":`<button class="gold" data-bkpay="${esc(s.id)}|${wm}">Sah bayar</button>`}${(s.bkOk||{})[wm]?"":`<button class="alt" data-bkok="${esc(s.id)}|${wm}">Tandakan sudah dilihat</button>`}<button class="alt" data-bkdel="${esc(s.id)}|${wm}">${view.sureB===s.id+"|"+wm?"Tekan sekali lagi untuk padam":"Padam bukti"}</button></details>`:""}${!(s.paid||{})[wm]&&(+s.fee||0)?`<div class="row">${okEm(s.emel)?`<a class="btn alt" href="${esc(mailYuran(s,wm))}">Peringatan yuran (emel)</a>`:`<span class="muted">Tiada emel ibu bapa</span>`}${waNum(s.ibu)?`<a class="btn alt" target="_blank" rel="noopener" href="https://wa.me/${waNum(s.ibu)}?text=${encodeURIComponent("Assalamualaikum. Peringatan mesra: yuran "+s.name+" bulan "+ymName(wm)+" ("+rm(s.fee)+") belum diterima. Terima kasih.")}">Peringatan WhatsApp</a>`:""}</div>`:""}${(s.paid||{})[wm]&&(+s.fee||0)?`<div class="row"><button class="alt" data-rcpt="${esc(s.id)}">Resit PDF</button>${waNum(s.ibu)?`<a class="btn alt" target="_blank" rel="noopener" href="https://wa.me/${waNum(s.ibu)}?text=${encodeURIComponent("Salam. Yuran "+s.name+" bulan "+ymName(wm)+" ("+rm(s.fee)+") telah diterima. Terima kasih. - Academy Al Quran Ibu Aida")}">WhatsApp ibu bapa</a>`:""}${okEm(s.emel)?`<a class="btn alt" href="${esc(mailResit(s,wm))}">Emel ibu bapa</a>`:""}</div>`:""}</div>`).join(""):`<span class="muted">Belum ada pelajar.</span>`}</section>${payForm()}`;
  }
- const slipCard=slipOut?`<section class="card" id="slipcard"><h3>${esc(slipOut.title||"Slip gaji siap")}</h3><button class="gold" data-act="saveSlip">⬇ Muat turun PDF</button><div class="msg" id="slipnote" role="status">${esc(slipOut.name)}</div><img src="${slipOut.urls[0]}" alt="PDF siap" style="width:100%;border:1px solid var(--line)"></section>`:"";
+ const slipCard=slipOut?`<section class="card" id="slipcard"><h3>${esc(slipOut.title||"Slip gaji siap")}</h3><button class="gold" data-act="saveSlip">⬇ Muat turun PDF</button><button class="alt" data-act="saveSlipImg">🖼 Simpan sebagai gambar (Galeri)</button><div class="msg" id="slipnote" role="status">${esc(slipOut.name)}</div><img src="${slipOut.urls[0]}" alt="PDF siap" style="width:100%;border:1px solid var(--line)"></section>`:"";
  return `${slipCard}<section class="card"><h2>Urus AQIA</h2><span class="muted">Hanya admin nampak halaman ini. Maklumat guru, gaji dan yuran disimpan dalam telefon ini.</span>${tabs}</section>${body}
  <section class="card"><details><summary>Salin semua data (admin)</summary><p class="muted">Termasuk guru, gaji, kehadiran dan yuran. Simpan kod ini di tempat selamat dan jangan beri kepada orang lain.</p><textarea id="acode" rows="3" placeholder="Kod data"></textarea><button class="alt" data-act="fullBackup">Salin semua data</button><button class="alt" data-act="fullRestore">${view.sureR?"Tekan sekali lagi: ganti semua data":"Pulih semua data"}</button></details></section>`;
 }
@@ -665,7 +665,7 @@ const hasH=st=>(st&&st.prog)!=="mengaji",hasN=st=>(st&&st.prog)!=="hafazan",prog
 const progTag=st=>st.prog==="mengaji"?"Mengaji":st.prog==="hafazan"?"Hafazan":"";
 const KS={H:"Hadir",T:"Tidak hadir",C:"Cuti / izin",X:"Kelas dibatalkan",G:"Kelas ganti"};
 const ksOpts=sel=>Object.keys(KS).map(k=>`<option value="${k}"${k===sel?" selected":""}>${KS[k]}</option>`).join("");
-const ksLine=(k,r)=>`<div class="day"><span>${nice(k)}</span><span><b>${KS[r.s]||""}</b>${r.s==="G"&&r.g?" → "+nice(r.g)+(r.gt?" jam "+esc(r.gt):""):""}${r.n?"<small> · "+esc(r.n)+"</small>":""}</span></div>`;
+const ksLine=(k,r)=>`<div class="day"><span>${nice(k.slice(0,10))}</span><span><b>${KS[r.s]||""}</b>${r.s==="G"&&r.g?" → "+nice(r.g)+(r.gt?" jam "+esc(r.gt):""):""}${r.n?"<small> · "+esc(r.n)+"</small>":""}</span></div>`;
 function klsCard(st){
  const kl=st.kls||{},ks=Object.keys(kl).sort().reverse().slice(0,10),d=today();
  return `<section class="card"><h2>Kehadiran dan nota kelas</h2><span class="muted">Ibu bapa nampak ini dalam akaun mereka.</span>
@@ -675,6 +675,32 @@ function klsCard(st){
  <button class="gold" data-act="saveKls">Simpan</button>
  ${ks.length?`<h3>Terkini</h3>${ks.map(k=>`<div class="row" style="align-items:center;flex-wrap:nowrap"><div style="flex:1;min-width:0">${ksLine(k,kl[k])}</div><button class="alt" data-kdel="${k}" style="flex:0 0 auto;padding:4px 10px">Padam</button></div>`).join("")}`:""}</section>`;
 }
+function ibuCard(st){
+ if(view.role==="parent")return"";
+ return `<section class="card"><h3>Maklumat ibu bapa</h3><label>No. WhatsApp ibu bapa<input id="ibu-wa" data-ibu="ibu" type="tel" inputmode="tel" maxlength="20" placeholder="Contoh: 012-345 6789" value="${esc(st.ibu||"")}"></label><label>Emel ibu bapa (tak wajib)<input id="ibu-em" data-ibu="emel" type="email" inputmode="email" autocapitalize="none" maxlength="80" placeholder="nama@gmail.com" value="${esc(st.emel||"")}"></label><span class="muted">${waNum(st.ibu)?"Nombor disimpan. Butang peringatan kelas akan terus ke nombor ini.":"Isi nombor supaya butang peringatan WhatsApp terus ke ibu bapa."}</span></section>`;
+}
+const APK="tpl-attpdf";
+function apGet(){try{return JSON.parse(localStorage.getItem(APK)||"{}")||{}}catch(e){return{}}}
+function attPdfCard(){
+ const u=view.user||"guru",ym=view.apym||today().slice(0,7),all=apGet(),ks=Object.keys(all).filter(k=>k.slice(-(u.length+1))==="|"+u).sort().reverse();
+ return `<section class="card"><h3>Kehadiran guru (PDF)</h3><span class="muted">Muat naik PDF kehadiran anda untuk satu bulan. Maksimum 1.5 MB.</span>
+ <label>Bulan<input type="month" id="attym" value="${ym}"></label>
+ <label class="alt btn upl">+ Pilih fail PDF<input id="attpdf" type="file" accept="application/pdf,.pdf" hidden></label><span id="attmsg" class="muted" role="status">${esc(view.apmsg||"")}</span>
+ ${ks.length?ks.map(k=>{const r=all[k],m=k.split("|")[0];return `<div class="row" style="align-items:center;flex-wrap:nowrap"><div style="flex:1;min-width:0;overflow-wrap:anywhere"><b>${esc(ymName(m))}</b><br><small>${esc(r.name)} · ${Math.max(1,Math.round(r.size/1024))} KB</small></div><button class="alt" data-apo="${esc(k)}" style="flex:0 0 auto;padding:4px 10px">Buka</button><button class="alt" data-apd="${esc(k)}" style="flex:0 0 auto;padding:4px 10px">Padam</button></div>`}).join(""):`<span class="muted">Belum ada PDF dimuat naik.</span>`}</section>`;
+}
+(function(){const A=document.getElementById("app");
+ A.addEventListener("change",e=>{const t=e.target;
+  if(t.id==="attym"){view.apym=t.value;return}
+  if(t.id==="attpdf"){const f=t.files&&t.files[0];if(!f)return;const ym=(document.getElementById("attym").value||today().slice(0,7));
+   if(!(f.type==="application/pdf"||/\.pdf$/i.test(f.name))){view.apmsg="Fail mesti PDF.";return render()}
+   if(f.size>1.5*1024*1024){view.apmsg="Fail terlalu besar. Maksimum 1.5 MB.";return render()}
+   const fr=new FileReader();fr.onload=()=>{const all=apGet(),u=view.user||"guru";all[ym+"|"+u]={name:f.name.slice(0,80),size:f.size,at:Date.now(),d:fr.result};
+    try{localStorage.setItem(APK,JSON.stringify(all));view.apmsg="PDF "+ymName(ym)+" disimpan."}catch(x){view.apmsg="Ruang telefon penuh. PDF tidak disimpan."}render()};fr.onerror=()=>{view.apmsg="Gagal baca fail.";render()};fr.readAsDataURL(f);return}
+  if(t.dataset&&t.dataset.ibu){const st=me();if(!st||view.role==="parent")return;if(t.dataset.ibu==="ibu")st.ibu=t.value.trim();else st.emel=t.value.trim();save();render()}});
+ A.addEventListener("click",e=>{const o=e.target.closest("[data-apo]"),d=e.target.closest("[data-apd]");
+  if(o){const r=apGet()[o.dataset.apo];if(!r)return;try{const b=atob(r.d.split(",")[1]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);const url=URL.createObjectURL(new Blob([a],{type:"application/pdf"}));const l=document.createElement("a");l.href=url;l.target="_blank";l.rel="noopener";l.download=r.name;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}catch(x){}return}
+  if(d){if(d.dataset.arm!=="1"){d.dataset.arm="1";d.textContent="Tekan lagi";return}const all=apGet();delete all[d.dataset.apd];try{localStorage.setItem(APK,JSON.stringify(all))}catch(x){}view.apmsg="";render()}});
+})();
 function klsAllCard(){
  if(LITE)return"";
  const n=data.students.filter(s=>isAdmin()||s.owner===view.user).length;if(!n)return"";
@@ -1187,23 +1213,26 @@ function calcSlip(u,ym){
  notes.push("Kehadiran bulan ini: hadir "+c.H+" hari, tidak hadir "+c.T+" hari, cuti "+c.C+" hari.");
  return{rows,total,notes};
 }
-async function saveSlip(){
- const note=t=>{const e=document.getElementById("slipnote");if(e)e.textContent=t};
- if(!window.claude){const a=document.createElement("a");a.href=URL.createObjectURL(pdfOut.blob);a.download=pdfOut.name;document.body.appendChild(a);a.click();a.remove();note("PDF dimuat turun. Jika tiada, tekan lama pada gambar laporan di bawah untuk simpan.");return}
- if(!downloads){note("Muat turun tak tersedia di sini. Tekan lama pada gambar slip untuk simpan.");return}
- try{await downloads.save({filename:slipOut.name,data:slipOut.blob});note("Slip disimpan ✓")}
- catch(e){note(e&&e.code==="declined"?"Belum disimpan. Tekan butang sekali lagi jika mahu.":"Slip tak dapat disimpan di sini. Tekan lama pada gambar slip untuk simpan.")}
+async function saveOut(out,note,okMsg){
+ if(!out)return;
+ if(downloads){try{await downloads.save({filename:out.name,data:out.blob});note(okMsg+" ✓");return}catch(e){if(e&&e.code==="declined"){note("Belum disimpan. Tekan butang sekali lagi jika mahu.");return}}}
+ try{const f=new File([out.blob],out.name,{type:"application/pdf"});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:out.name});note("Pilih Simpan ke Fail, atau hantar melalui WhatsApp.");return}}catch(e){if(e&&e.name==="AbortError"){note("Dibatalkan. Tekan butang untuk cuba lagi.");return}}
+ try{const url=URL.createObjectURL(out.blob),l=document.createElement("a");l.href=url;l.download=out.name;l.rel="noopener";document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);note("PDF dimuat turun. Semak folder Muat Turun atau aplikasi Fail.");return}catch(e){}
+ note("Tak dapat simpan. Tekan lama pada gambar di bawah, kemudian pilih Simpan.");
 }
-async function savePdf(){
- const note=t=>{const e=document.getElementById("pdfnote");if(e)e.textContent=t};
- if(!downloads){note("Muat turun tak tersedia di sini. Tekan lama pada gambar laporan di bawah untuk simpan.");return}
- try{await downloads.save({filename:pdfOut.name,data:pdfOut.blob});note("PDF disimpan ✓")}
- catch(e){note(e&&e.code==="declined"?"Belum disimpan. Tekan butang sekali lagi jika mahu.":"PDF tak dapat disimpan di sini. Tekan lama pada gambar laporan di bawah untuk simpan.")}
+async function saveImgs(out,note){
+ if(!out)return;
+ try{const fs=[];for(let i=0;i<out.urls.length;i++){const bl=await (await fetch(out.urls[i])).blob(),ext=/png/.test(bl.type)?"png":"jpg";fs.push(new File([bl],out.name.replace(/\.pdf$/i,"")+(out.urls.length>1?" muka "+(i+1):"")+"."+ext,{type:bl.type||"image/jpeg"}))}
+  if(navigator.canShare&&navigator.canShare({files:fs})){await navigator.share({files:fs,title:out.name});note("Pilih Simpan Imej untuk masuk ke Galeri.");return}
+  fs.forEach((f,i)=>{setTimeout(()=>{const url=URL.createObjectURL(f),l=document.createElement("a");l.href=url;l.download=f.name;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)},i*400)});note("Gambar dimuat turun. Semak Galeri atau folder Muat Turun.")}
+ catch(e){note(e&&e.name==="AbortError"?"Dibatalkan.":"Tak dapat simpan gambar. Tekan lama pada gambar di bawah, kemudian pilih Simpan.")}
 }
+const saveSlip=()=>saveOut(slipOut,t=>{const e=document.getElementById("slipnote");if(e)e.textContent=t},"Slip disimpan");
+const savePdf=()=>saveOut(pdfOut,t=>{const e=document.getElementById("pdfnote");if(e)e.textContent=t},"PDF disimpan");
 function pdfCard(st){
  const out=pdfOut&&pdfOut.id===st.id?pdfOut:null;
  return `<section class="card" id="pdfcard"><h3>Laporan rasmi PDF</h3><div class="row">${[["day",view.date&&view.date!==today()?"Tarikh dipilih":"Hari ini"],["week","7 hari"]].map(([k,t])=>`<button data-pdf="${k}">${t}</button>`).join("")}</div><div class="row">${[["month","Bulan ini"],["last","Bulan lepas"]].map(([k,t])=>`<button data-pdf="${k}">${t}</button>`).join("")}</div>
- ${out?`<button class="gold" data-act="savePdf">⬇ Muat turun PDF</button><div class="msg" id="pdfnote" role="status">PDF sudah siap.</div>${out.urls.map((u,i)=>`<img src="${u}" alt="Muka ${i+1} laporan" style="width:100%;border:1px solid var(--line)">`).join("")}`:`<span class="muted">Tekan tempoh untuk sediakan PDF berlogo.</span>`}</section>`;
+ ${out?`<button class="gold" data-act="savePdf">⬇ Muat turun PDF</button><button class="alt" data-act="savePdfImg">🖼 Simpan sebagai gambar (Galeri)</button><div class="msg" id="pdfnote" role="status">PDF sudah siap.</div>${out.urls.map((u,i)=>`<img src="${u}" alt="Muka ${i+1} laporan" style="width:100%;border:1px solid var(--line)">`).join("")}`:`<span class="muted">Tekan tempoh untuk sediakan PDF berlogo.</span>`}</section>`;
 }
 /* ---------- Latihan bacaan AQIA, susunan sendiri ---------- */
 const HURUF={"أ":"a","ب":"ba","ت":"ta","ث":"tsa","ج":"ja","ح":"ḥa","خ":"kha","د":"da","ذ":"dza","ر":"ra","ز":"za","س":"sa","ش":"sya","ص":"sha","ض":"dha","ط":"tha","ظ":"zha","ع":"‘a","غ":"gha","ف":"fa","ق":"qa","ك":"ka","ل":"la","م":"ma","ن":"na","و":"wa","ه":"ha","ي":"ya"};
@@ -1789,7 +1818,7 @@ function render(){
   ${myAtt()}
   ${fbHomeLine()}
   ${classCard()}
-  ${klsAllCard()}
+  ${klsAllCard()}${LITE?attPdfCard():""}
   ${LITE?"":`<section class="card"><details><summary>Simpan salinan / masukkan kod bilik</summary><p class="muted">Rekod disimpan dalam telefon ini sahaja. Salin kod ini dan simpan di WhatsApp sebagai salinan.</p><button class="alt" data-act="backup">Salin kod simpanan</button><label>Tampal kod simpanan di sini<textarea id="code" rows="3"></textarea></label><button class="alt" data-act="restore">Masukkan semula rekod</button></details></section>`}`;
  }else if(view.page==="notis"&&view.auth==="guru"){
   remSeen();h+=`<section class="card"><h2>Notis</h2>${remList().join("")||"<p>Tiada peringatan kelas untuk hari ini atau esok.</p>"}<span class="muted">Peringatan kelas hari ini dan esok bagi pelajar anda.</span></section>`;
@@ -1810,7 +1839,7 @@ function render(){
   const par=view.role==="parent";
   if(view.saved&&view.tab!=="rekod"){h+=pdfCard(st)}
   if(view.tab==="ngaji")h+=latihanCard()+tajCard(st);
-  if(view.tab==="hari")h+=gameCard(st)+(par?hariRumah(st):hari(st))+photoCard(st);else if(view.tab==="ngaji")h+=(par?mengajiRumah(st):mengaji(st)+listCard("Latihan mengaji di rumah",st.homeNgaji,ngajiText))+quranLink()+photoCard(st);else if(view.tab==="jadual")h+=LITE?kelas(st):(par?klsParent(st):klsCard(st))+kelas(st)+(hasH(st)?jadual(st):urus(st,null));else if(view.tab==="yuran"&&par)h+=yuranCard(st);else h+=pdfCard(st)+rekod(st);
+  if(view.tab==="hari")h+=gameCard(st)+(par?hariRumah(st):hari(st))+photoCard(st);else if(view.tab==="ngaji")h+=(par?mengajiRumah(st):mengaji(st)+listCard("Latihan mengaji di rumah",st.homeNgaji,ngajiText))+quranLink()+photoCard(st);else if(view.tab==="jadual")h+=LITE?(par?klsParent(st)+kelas(st):ibuCard(st)+klsCard(st)+kelas(st)):(par?klsParent(st):klsCard(st))+kelas(st)+(hasH(st)?jadual(st):urus(st,null));else if(view.tab==="yuran"&&par)h+=yuranCard(st);else h+=pdfCard(st)+rekod(st);
  }
  if(view.page==="room"&&view.zoom!=null&&view.zoom!==undefined){const zs=me(),zl=zs&&(zs.photos||{})[view.date||today()];if(zl&&zl[view.zoom])h+=`<div class="zoomov"><img src="${zl[view.zoom]}" alt="Gambar besar"><button class="gold" data-act="closeZoom">Tutup</button></div>`}
  h+=bnav();document.body.classList.toggle("in",!!view.auth&&!["intro","login","reg","guide"].includes(view.page));
@@ -1979,6 +2008,8 @@ document.getElementById("app").addEventListener("click",e=>{
  if(d.span){view.span=+d.span;return keepForm()}
  if(d.pdf){b.textContent="Menyediakan…";buildPdf(st,d.pdf).then(o=>{pdfOut=o;keepForm();document.getElementById("pdfcard").scrollIntoView()}).catch(()=>{b.textContent="Gagal, cuba lagi"});return}
  if(d.act==="savePdf")return savePdf();
+ if(d.act==="savePdfImg")return saveImgs(pdfOut,t=>{const e=document.getElementById("pdfnote");if(e)e.textContent=t});
+ if(d.act==="saveSlipImg")return saveImgs(slipOut,t=>{const e=document.getElementById("slipnote");if(e)e.textContent=t});
  if(d.hal){view.hal=+d.hal;render();window.scrollTo(0,0);return}
  if(d.act==="mad")return go({page:"mad"});
  if(d.tahap)return go({page:"latihan",tahap:+d.tahap});
@@ -2051,10 +2082,10 @@ document.getElementById("app").addEventListener("click",e=>{
   (st[key]=st[key]||{})[date]={...rec,result:res,note:val("note"),up:Date.now()};save();view.saved=true;pdfOut=null;view.result=null;toast="Latihan di rumah disimpan.";render();window.scrollTo(0,0);return}
  if(a==="delHome"||a==="delHomeNgaji"){delete st[a==="delHome"?"home":"homeNgaji"][view.date||today()];save();view.result=null;toast="Latihan rumah dipadam.";return render()}
  if(a==="saveKls"){const s0=me();if(!s0||view.role==="parent")return;const dt=val("kdate"),sv=val("kst"),g=val("kg");if(!/^\d{4}-\d\d-\d\d$/.test(dt)||!KS[sv]){b.textContent="Pilih tarikh dan keadaan";return}if(sv==="G"&&!g){b.textContent="Isi tarikh kelas ganti";return}
-  s0.kls=s0.kls||{};s0.kls[dt]={s:sv,n:val("knote").slice(0,200),...(sv==="G"?{g,gt:val("kgt")}:{}),at:Date.now(),by:guruName()||""};save();toast="Disimpan. Ibu bapa akan nampak.";return render()}
+  s0.kls=s0.kls||{};s0.kls[sv==="G"?dt+"#g":dt]={s:sv,n:val("knote").slice(0,200),...(sv==="G"?{g,gt:val("kgt")}:{}),at:Date.now(),by:guruName()||""};save();toast="Disimpan. Ibu bapa akan nampak.";return render()}
  if(a==="klsAll"){const dt=val("ka-date"),sv=val("ka-st"),g=val("ka-g"),list=data.students.filter(x=>isAdmin()||x.owner===view.user);if(!/^\d{4}-\d\d-\d\d$/.test(dt)||!KS[sv]||!list.length)return;if(sv==="G"&&!g){b.textContent="Isi tarikh kelas ganti";return}
   if(!view.sureK){view.sureK=1;b.textContent="Tekan sekali lagi untuk hantar kepada "+list.length+" pelajar";return}view.sureK=0;
-  const o={s:sv,n:val("ka-note").slice(0,200),...(sv==="G"?{g,gt:val("ka-gt")}:{}),at:Date.now(),by:guruName()||""};list.forEach(x=>{x.kls=x.kls||{};x.kls[dt]={...o}});save();toast="Notis dihantar kepada "+list.length+" pelajar.";return render()}
+  const o={s:sv,n:val("ka-note").slice(0,200),...(sv==="G"?{g,gt:val("ka-gt")}:{}),at:Date.now(),by:guruName()||""};list.forEach(x=>{x.kls=x.kls||{};x.kls[sv==="G"?dt+"#g":dt]={...o}});save();toast="Notis dihantar kepada "+list.length+" pelajar.";return render()}
  if(a==="saveClsN"){const days=[...document.querySelectorAll("[data-dayn]:checked")].map(e=>+e.dataset.dayn),time=val("ctimeN");if(!days.length||!time){b.textContent="Pilih hari dan masa dahulu";return}st.clsN={days,time,place:val("cplaceN")};save();toast="Jadual kelas mengaji disimpan.";render();window.scrollTo(0,0);return}
  if(a==="saveCls"){const days=[...document.querySelectorAll("[data-day]:checked")].map(e=>+e.dataset.day),time=val("ctime");if(!days.length||!time){b.textContent="Pilih hari dan masa dahulu";return}st.cls={days,time,place:val("cplace")};save();toast="Jadual kelas disimpan.";render();window.scrollTo(0,0);return}
  if(a==="saveNgaji"){const date=view.date||today(),old=(st.ngaji||{})[date],res=view.result||(old&&old.result),page=parseInt(val("page"));if(!res){b.textContent="Pilih dahulu: Lancar / Kurang / Ulang";return}if(!(page>0)){b.textContent="Isi muka surat";return}if(+val("book")===0&&page>604){b.textContent="Muka surat Al-Quran: 1 hingga 604";return}
@@ -2692,7 +2723,7 @@ window.mkhOpen=function(){
  function init(){const now=Date.now();data.tsDel=data.tsDel||{};data.students.forEach(s=>{if(!s._u)s._u=now;H[s.id]=hs(s)})}
  async function sync(){const c=cfg();if(!c||S.busy)return false;S.busy=true;
   try{
-   const r=await fetch(U(c,""));if(!r.ok)throw 0;const rem=(await r.json())||{},RS=rem.students||{},RD=rem.del||{};
+   const r=await fetch(U(c,""));if(!r.ok)throw r.status;const rem=(await r.json())||{},RS=rem.students||{},RD=rem.del||{};
    data.tsDel=data.tsDel||{};let ch=false;const jobs=[];
    Object.entries(RD).forEach(([id,t])=>{const i=data.students.findIndex(s=>s.id===id);if(i>=0&&(data.students[i]._u||0)<=t){data.students.splice(i,1);delete H[id];ch=true}data.tsDel[id]=Math.max(data.tsDel[id]||0,t)});
    Object.entries(RS).forEach(([id,e])=>{if(!e||typeof e.j!=="string")return;const td=data.tsDel[id];if(td&&td>=(e.u||0))return;
@@ -2700,13 +2731,13 @@ window.mkhOpen=function(){
     const i=data.students.findIndex(s=>s.id===id);
     if(i<0){data.students.push(rs);H[id]=hs(rs);ch=true}
     else{const l=data.students[i];if((rs._u||0)>(l._u||0)){if(l.photos)rs.photos=l.photos;data.students[i]=rs;H[id]=hs(rs);ch=true}}});
-   data.students.forEach(l=>{const e=RS[l.id];if(!e||(l._u||0)>(e.u||0)){const o={...l};delete o.photos;delete o._u;jobs.push(fetch(U(c,"/students/"+l.id),{method:"PUT",body:JSON.stringify({u:l._u||Date.now(),j:JSON.stringify(o)})}).then(x=>{if(!x.ok)throw 0}))}});
-   Object.entries(data.tsDel).forEach(([id,t])=>{if(!RD[id]||RD[id]<t){jobs.push(fetch(U(c,"/del/"+id),{method:"PUT",body:JSON.stringify(t)}).then(x=>{if(!x.ok)throw 0}));if(RS[id])jobs.push(fetch(U(c,"/students/"+id),{method:"DELETE"}))}});
+   data.students.forEach(l=>{const e=RS[l.id];if(!e||(l._u||0)>(e.u||0)){const o={...l};delete o.photos;delete o._u;jobs.push(fetch(U(c,"/students/"+l.id),{method:"PUT",body:JSON.stringify({u:l._u||Date.now(),j:JSON.stringify(o)})}).then(x=>{if(!x.ok)throw x.status}))}});
+   Object.entries(data.tsDel).forEach(([id,t])=>{if(!RD[id]||RD[id]<t){jobs.push(fetch(U(c,"/del/"+id),{method:"PUT",body:JSON.stringify(t)}).then(x=>{if(!x.ok)throw x.status}));if(RS[id])jobs.push(fetch(U(c,"/students/"+id),{method:"DELETE"}))}});
    await Promise.all(jobs);
-   S.last=Date.now();S.err="";
+   S.last=Date.now();S.err="";S.rc=new Set([...Object.keys(RS).filter(id=>!(data.tsDel&&data.tsDel[id])),...data.students.map(x=>x.id)]).size;
    if(ch){_save();if(view.id&&view.page==="room"&&!data.students.some(s=>s.id===view.id))view.page="home";if(!document.getElementById("mkov")&&!document.getElementById("tajov")){try{typeof keepForm==="function"?keepForm():render()}catch(e){}}}
    return true;
-  }catch(e){S.err="Tak dapat sambung ke awan. Semak internet dan alamat.";return false}
+  }catch(e){S.err="Tak dapat sambung ke awan ("+(typeof e==="number"?(e===401||e===403?"tiada kebenaran, semak Rules Firebase":"kod "+e):"semak internet")+").";return false}
   finally{S.busy=false}}
  const b64=s=>btoa(s),unb=s=>atob(s);
  window.TS={
@@ -2718,7 +2749,7 @@ window.mkhOpen=function(){
   async join(code){code=(code||"").replace(/\s/g,"");if(code.indexOf("TPL1.")!==0)return"Kod tidak betul.";let d,r;try{[d,r]=unb(code.slice(5)).split("|")}catch(e){return"Kod tidak betul."}
    if(!URLRE.test(d||"")||!/^[a-z0-9]{12,40}$/.test(r||""))return"Kod tidak betul.";W("sdb",d);W("sroom",r);init();const ok=await sync();if(!ok){W("sdb",null);W("sroom",null);return"Tak dapat sambung. Semak internet."}return""},
   stop(){W("sdb",null);W("sroom",null);Object.keys(H).forEach(k=>delete H[k])},
-  status(){if(!cfg())return"";if(S.err)return S.err;return S.last?"Aktif ✓ Terakhir sinkron "+new Date(S.last).toLocaleTimeString("ms-MY",{hour:"2-digit",minute:"2-digit"}):"Menyambung..."}
+  status(){if(!cfg())return"";if(S.err)return S.err;return S.last?"Aktif ✓ Terakhir sinkron "+new Date(S.last).toLocaleTimeString("ms-MY",{hour:"2-digit",minute:"2-digit"})+". Di awan: "+(S.rc||0)+" pelajar. Di sini: "+data.students.length+" pelajar.":"Menyambung..."}
  };
  if(cfg())init();setTimeout(sync,800);setInterval(()=>{if(!document.hidden)sync()},25000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync()});window.addEventListener("online",()=>sync())
 })();
